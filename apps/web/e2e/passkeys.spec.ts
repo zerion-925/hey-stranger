@@ -29,3 +29,42 @@ test("a discoverable credential signs back in, but its ceremony cannot be replay
   await page.getByText("Sign in with a passkey").click();
   await expect(page.getByText("Sign out")).toBeVisible();
 });
+
+test("only one recovery request consumes a code and replacement restores sign-in", async ({
+  page,
+}) => {
+  const client = await page.context().newCDPSession(page);
+  await client.send("WebAuthn.enable");
+  await client.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      automaticPresenceSimulation: true,
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      protocol: "ctap2",
+      transport: "internal",
+    },
+  });
+  await page.goto("/");
+  await page.getByText("Create an account").click();
+  const codes = (await page.getByLabel("Recovery codes").inputValue()).split(
+    "\n"
+  );
+  expect(codes).toHaveLength(10);
+  await page.getByText("Sign out").click();
+  const attempt = () =>
+    page.request.post("/api/options", {
+      data: { code: codes[0], purpose: "recover" },
+      headers: { Origin: new URL(page.url()).origin },
+    });
+  expect(
+    (await Promise.all([attempt(), attempt()])).map((r) => r.status()).sort()
+  ).toEqual([200, 400]);
+  await page.goto("/recover");
+  await page.getByLabel("Recovery code").fill(codes[1] ?? "");
+  await page.getByText("Register replacement passkey").click();
+  await expect(page.getByLabel("Recovery codes")).toBeVisible();
+  await page.getByText("I saved my codes").click();
+  await page.getByText("Manage passkeys").click();
+  await expect(page.getByText("Revoke")).toBeDisabled();
+});

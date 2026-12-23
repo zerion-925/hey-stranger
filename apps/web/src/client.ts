@@ -18,18 +18,21 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   }
   return response.json();
 }
-export async function passkey(purpose: "register" | "login") {
+export async function passkey(
+  purpose: "register" | "login" | "add" | "recover",
+  code?: string
+) {
   const options = await api<
     Parameters<typeof startRegistration>[0]["optionsJSON"]
-  >("options", { purpose });
+  >("options", { code, purpose });
   const response =
-    purpose === "register"
-      ? await startRegistration({ optionsJSON: options })
-      : await startAuthentication({
+    purpose === "login"
+      ? await startAuthentication({
           optionsJSON: {
             challenge: options.challenge,
             userVerification: "required",
           },
-        });
-  return api("finish", { purpose, response });
+        })
+      : await startRegistration({ optionsJSON: options });
+  return api<{ codes?: string[] }>("finish", { purpose, response });
 }
