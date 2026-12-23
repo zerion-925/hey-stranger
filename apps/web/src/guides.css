@@ -145,3 +145,10 @@
     width: 1.5rem;
   }
 }
+#guide-site .guide-tools button {
+  padding: 0.25rem 0.65rem;
+  color: var(--foreground);
+  letter-spacing: normal;
+  background: var(--card);
+  border: 1px solid var(--border);
+}

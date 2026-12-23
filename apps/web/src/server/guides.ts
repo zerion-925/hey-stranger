@@ -13,7 +13,7 @@ import { repository } from "../site";
 import type { App } from "./common";
 
 // Only these reviewed, bundled sources may supply HTML.
-const pages = [
+export const pages = [
   { path: "/docs", source: docs, title: "Get started" },
   { path: "/docs/react", source: react, title: "React" },
   { path: "/docs/javascript", source: javascript, title: "JavaScript" },
@@ -53,7 +53,7 @@ guides.get("/docs/*", async (c) => {
     <main class="book">
       <nav aria-label="Documentation"><span>Guides</span>${links}</nav>
       <article>
-        <div class="guide-tools"><span>Documentation</span></div>
+        <div class="guide-tools"><a href="${page.path}.md" type="text/markdown">Markdown ↗</a><button type="button" id="copy-guide" hidden>Copy as Markdown</button></div>
         ${raw(render(page.source))}
         ${next ? html`<footer><a href="${next.path}">Next · ${next.title} →</a></footer>` : ""}
       </article>
