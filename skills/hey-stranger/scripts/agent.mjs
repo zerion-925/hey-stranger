@@ -124,8 +124,11 @@ async function loadAgent(issuer, profile, command) {
     mkdirSync(dir, { mode: 0o700, recursive: true });
   }
   checkPrivate(dir, true);
-  const prefix = createHash("sha256").update(issuer).digest("hex");
-  const path = join(dir, `${prefix}-${profile}.json`);
+  // Keep profile names distinct on case-insensitive filesystems.
+  const id = createHash("sha256")
+    .update(JSON.stringify([issuer, profile]))
+    .digest("hex");
+  const path = join(dir, `${id}.json`);
   if (prepare || (init && !existsSync(path))) {
     const key = generateAgentKey();
     writeFileSync(path, JSON.stringify({ ...key, pending: init }), {
