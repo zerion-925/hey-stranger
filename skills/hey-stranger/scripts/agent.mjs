@@ -2,9 +2,17 @@ import {
   createHash,
   createPrivateKey,
   generateKeyPairSync,
+  randomUUID,
   sign,
 } from "node:crypto";
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
@@ -36,6 +44,9 @@ export function createAgent(provider, key) {
     throw new Error("Expected a private P-256 JWK");
   }
   const jwk = { crv, kty, x, y };
+  const fingerprint = createHash("sha256")
+    .update(JSON.stringify(jwk))
+    .digest("base64url");
   async function post(path, body) {
     const response = await fetch(`${issuer}/agent/${path}`, {
       body: JSON.stringify(body),
@@ -77,6 +88,7 @@ export function createAgent(provider, key) {
       return result.id_token;
     },
     claimLink: () => prove({ action: "claim" }),
+    fingerprint,
     prepareKey: () => prove({ action: "prepare-key" }),
     register: (label) => prove({ action: "register", label }),
     signIn: async (appOrigin) => {
@@ -104,21 +116,43 @@ function checkPrivate(path, directory) {
   }
 }
 
-function credentials(issuer, profile, create) {
+async function loadAgent(issuer, profile, command) {
   const dir = join(homedir(), ".hey-stranger");
-  if (create) {
+  const init = command === "init";
+  const prepare = command === "prepare-key";
+  if (init || prepare) {
     mkdirSync(dir, { mode: 0o700, recursive: true });
   }
   checkPrivate(dir, true);
-  const prefix = createHash("sha256").update(issuer).digest("hex");
-  const path = join(dir, `${prefix}-${profile}.json`);
-  if (create) {
+  // Keep profile names distinct on case-insensitive filesystems.
+  const id = createHash("sha256")
+    .update(JSON.stringify([issuer, profile]))
+    .digest("hex");
+  const path = join(dir, `${id}.json`);
+  if (prepare || (init && !existsSync(path))) {
     const key = generateAgentKey();
-    writeFileSync(path, JSON.stringify(key), { flag: "wx", mode: 0o600 });
-    return key;
+    writeFileSync(path, JSON.stringify({ ...key, pending: init }), {
+      flag: "wx",
+      mode: 0o600,
+    });
   }
   checkPrivate(path, false);
-  return JSON.parse(readFileSync(path, "utf8"));
+  const { pending, ...key } = JSON.parse(readFileSync(path, "utf8"));
+  const agent = createAgent(issuer, key);
+  if (pending) {
+    if (!init) {
+      throw new Error("Finish registration first");
+    }
+    const result = await agent.register(profile);
+    if (result.fingerprint !== agent.fingerprint) {
+      throw new Error("Unexpected fingerprint");
+    }
+    // A lost response leaves the original key available for the next init.
+    const temp = `${path}.${randomUUID()}`;
+    writeFileSync(temp, JSON.stringify(key), { flag: "wx", mode: 0o600 });
+    renameSync(temp, path);
+  }
+  return agent;
 }
 
 async function run([command, provider, profile, app, ...rest]) {
@@ -131,19 +165,15 @@ async function run([command, provider, profile, app, ...rest]) {
     throw new Error("Invalid arguments or unsafe output");
   }
   const issuer = origin(provider);
-  const key = credentials(
-    issuer,
-    profile,
-    command === "init" || command === "prepare-key"
-  );
-  const agent = createAgent(issuer, key);
+  const agent = await loadAgent(issuer, profile, command);
   switch (command) {
     case "init":
-      return (await agent.register(profile)).fingerprint;
+      return agent.fingerprint;
     case "claim": {
       const { url, fingerprint } = await agent.claimLink();
       const prefix = `${issuer}/claim#`;
       if (
+        fingerprint !== agent.fingerprint ||
         !(url.startsWith(prefix) && claimPattern.test(url.slice(prefix.length)))
       ) {
         throw new Error("Invalid claim link");
@@ -152,6 +182,9 @@ async function run([command, provider, profile, app, ...rest]) {
     }
     case "prepare-key": {
       const { code, fingerprint } = await agent.prepareKey();
+      if (fingerprint !== agent.fingerprint || !claimPattern.test(code)) {
+        throw new Error("Invalid replacement");
+      }
       return JSON.stringify({ code, fingerprint });
     }
     case "sign-in":

@@ -83,9 +83,12 @@ agents.post("/prove", async (c) => {
     if (typeof label !== "string" || !label.trim() || label.length > 60) {
       return reject();
     }
+    // Retry a lost registration response only for the same active key and label.
     const created = await sql(
       c,
-      "INSERT INTO agents(id,fingerprint,label) VALUES(?,?,?) ON CONFLICT(fingerprint) DO NOTHING RETURNING id",
+      `INSERT INTO agents(id,fingerprint,label) VALUES(?,?,?)
+       ON CONFLICT(fingerprint) DO UPDATE SET label=excluded.label
+       WHERE agents.label=excluded.label AND agents.disabled=0 RETURNING id`,
       secret(),
       fingerprint,
       label.trim()
