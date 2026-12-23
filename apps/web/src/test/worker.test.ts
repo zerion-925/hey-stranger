@@ -30,3 +30,22 @@ it("rejects cross-origin authentication", async () => {
   );
   expect(response.status).toBe(400);
 });
+
+it.each(["null", "{", JSON.stringify({ purpose: "login", response: {} })])(
+  "rejects malformed passkey payload %s",
+  async (body) => {
+    const response = await app.request(
+      "https://example.org/api/finish",
+      {
+        body,
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://example.org",
+        },
+        method: "POST",
+      },
+      { ISSUER: "https://example.org" }
+    );
+    expect(response.status).toBe(400);
+  }
+);

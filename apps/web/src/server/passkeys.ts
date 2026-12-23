@@ -59,7 +59,7 @@ async function remember(
   writeCookie(c, "challenge", key, 300);
 }
 passkeys.post("/options", async (c) => {
-  const { purpose } = await c.req.json();
+  const purpose = (await c.req.json().catch(reject))?.purpose;
   if (purpose !== "register" && purpose !== "login") {
     return reject();
   }
@@ -138,7 +138,15 @@ async function authenticate(
   };
 }
 passkeys.post("/finish", async (c) => {
-  const { purpose, response } = await c.req.json();
+  const { purpose, response } = (await c.req.json().catch(reject)) ?? {};
+  if (
+    typeof purpose !== "string" ||
+    typeof response?.id !== "string" ||
+    !response.id ||
+    !response.response
+  ) {
+    return reject();
+  }
   const record = await sql(
     c,
     "DELETE FROM challenges WHERE id=? AND purpose=? AND expires>? RETURNING *",
