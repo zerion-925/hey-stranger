@@ -12,7 +12,7 @@
     "fix": "ultracite fix",
     "knip": "knip",
     "test": "turbo test",
-    "test:e2e": "pnpm --filter @hey-stranger/web test:e2e",
+    "test:e2e": "turbo build --filter=@hey-stranger/react && pnpm --filter @hey-stranger/web test:e2e",
     "typecheck": "turbo typecheck"
   },
   "devDependencies": {

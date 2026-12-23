@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.hosted.ts",
     "cf-typegen": "wrangler types",
     "cf-typegen:check": "wrangler types --check",
     "dev": "vite --port 4173 --strictPort",
@@ -15,6 +15,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@hey-stranger/auth": "workspace:*",
     "@hey-stranger/ui": "workspace:*",
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.3",
@@ -28,6 +29,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.66.0",
     "@hey-stranger/config": "workspace:*",
+    "@hey-stranger/react": "workspace:*",
     "@playwright/test": "1.64.1",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/router-plugin": "1.168.48",
