@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+      name="viewport"
+    >
+    <meta content="#f8f8f5" name="theme-color">
+    <!-- Resolve the canvas and browser chrome before CSS or React loads. -->
+    <script>
+    "use strict";
+    (() => {
+      const key = "hey-stranger.theme";
+      const root = document.documentElement;
+      const media = matchMedia("(prefers-color-scheme: dark)");
+      let theme = "system";
+      try {
+        theme = localStorage.getItem(key);
+      } catch {
+        /* storage is optional */
+      }
+      const apply = (value) => {
+        theme = value === "dark" || value === "light" ? value : "system";
+        const dark = theme === "dark" || (theme === "system" && media.matches);
+        const canvas = dark ? "#101012" : "#f8f8f5";
+        root.dataset.theme = theme;
+        root.classList.toggle("dark", dark);
+        root.style.colorScheme = dark ? "dark" : "light";
+        root.style.setProperty("--canvas", canvas);
+        root.style.backgroundColor = "var(--canvas)";
+        document.querySelector('meta[name="theme-color"]').content = canvas;
+      };
+      apply(theme);
+      window.addEventListener("storage", (event) => {
+        if (event.key === key || event.key === null) {
+          apply(event.newValue);
+        }
+      });
+      media.addEventListener("change", () => apply(theme));
+      window.setTheme = (value) => {
+        apply(value);
+        try {
+          localStorage.setItem(key, theme);
+        } catch {
+          /* keep the in-memory choice */
+        }
+      };
+    })();
+    </script>
+    <meta
+      content="An identity provider that doesn’t need to know your identity."
+      name="description"
+    >
+    <link href="/favicon.svg" rel="icon" type="image/svg+xml">
+    <title>hey stranger</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="/src/main.tsx" type="module"></script>
+  </body>
+</html>

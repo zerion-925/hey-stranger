@@ -1,0 +1,30 @@
+{
+  "name": "hey-stranger",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An identity provider that doesn’t need to know your identity.",
+  "scripts": {
+    "build": "turbo build",
+    "cf-typegen": "turbo cf-typegen",
+    "cf-typegen:check": "turbo cf-typegen:check",
+    "check": "ultracite check",
+    "dev": "turbo dev",
+    "fix": "ultracite fix",
+    "knip": "knip",
+    "test": "turbo test",
+    "test:e2e": "pnpm --filter @hey-stranger/web test:e2e",
+    "typecheck": "turbo typecheck"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.4",
+    "knip": "6.44.1",
+    "turbo": "2.11.10",
+    "typescript": "7.0.2",
+    "ultracite": "8.1.0"
+  },
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=24.15.0 <25",
+    "pnpm": ">=12 <13"
+  }
+}
