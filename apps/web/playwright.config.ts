@@ -1,4 +1,8 @@
+import { resolve } from "node:path";
+
 import { defineConfig, devices } from "@playwright/test";
+
+const testState = resolve(".wrangler", `test-${process.pid}`);
 export default defineConfig({
   fullyParallel: true,
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
@@ -6,8 +10,10 @@ export default defineConfig({
   testDir: "./e2e",
   use: { baseURL: "http://localhost:4173", trace: "on-first-retry" },
   webServer: {
-    command: "pnpm migrate && pnpm build && pnpm preview --host 127.0.0.1",
-    reuseExistingServer: !process.env.CI,
+    command:
+      'pnpm migrate --persist-to "$TEST_STATE" && pnpm build && pnpm preview --host 127.0.0.1',
+    env: { TEST_STATE: testState },
+    reuseExistingServer: false,
     url: "http://localhost:4173",
   },
 });

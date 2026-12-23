@@ -6,7 +6,7 @@ interface Key {
   id: string;
   label: string;
 }
-export function Access() {
+export function Access({ onReady }: { onReady?: () => void } = {}) {
   const [active, setActive] = useState<boolean>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -18,6 +18,11 @@ export function Access() {
       .then((s) => setActive(s.active))
       .catch(() => setError("Unable to check session."));
   }, []);
+  useEffect(() => {
+    if (active && !codes) {
+      onReady?.();
+    }
+  }, [active, codes, onReady]);
   async function run(
     action:
       | "add"

@@ -6,6 +6,7 @@ interface Bindings {
   ASSETS: Fetcher;
   DB: D1Database;
   ISSUER: string;
+  SIGNING_KEYS?: string;
 }
 export interface App {
   Bindings: Bindings;
