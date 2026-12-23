@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { parseAccept } from "hono/utils/accept";
 import skill from "../../../../skills/hey-stranger/SKILL.md?raw";
 import helper from "../../../../skills/hey-stranger/scripts/agent.mjs?raw";
-import { agents, docs, introduction, repository } from "../site";
+import { docs, introduction, quickstart, repository } from "../site";
 import type { App, Ctx } from "./common";
 import { pages, policies } from "./guides";
 import { openApi } from "./openapi";
@@ -12,10 +12,8 @@ const home = {
   source: [
     "# hey stranger",
     introduction.summary,
-    `## ${introduction.headline}`,
     introduction.explanation,
-    `## ${agents.headline}`,
-    agents.description,
+    "[JavaScript](/docs/javascript.md) · [React](/docs/react.md) · [Server verification](/docs/server.md)",
     "[Set up the agent skill](/docs/agents.md)",
     `[Read the docs](${docs}) · [GitHub](${repository})\n`,
   ].join("\n\n"),
@@ -41,9 +39,15 @@ const index = [
   ...publicPages.map((page) => `- [${page.title}](${page.markdown})`),
   "",
 ].join("\n");
-const full = [index, ...publicPages.map((page) => page.source), skill].join(
-  "\n\n---\n\n"
-);
+function sourceFor(page: (typeof publicPages)[number], issuer: string) {
+  if (page.path !== "/") {
+    return page.source;
+  }
+  const steps = quickstart(issuer).map(({ title, code }) =>
+    [`## ${title}`, "", "```", code, "```"].join("\n")
+  );
+  return [page.source, ...steps].join("\n\n");
+}
 function prefersMarkdown(accept: string) {
   const types = parseAccept(accept.toLowerCase());
   const markdown = types.find((item) => item.type === "text/markdown");
@@ -90,7 +94,15 @@ publicSite.on(
 );
 publicSite.get(`${skillRoot}/*`, (c) => c.notFound());
 publicSite.get("/llms.txt", (c) => c.text(index));
-publicSite.get("/llms-full.txt", (c) => c.text(full));
+publicSite.get("/llms-full.txt", (c) =>
+  c.text(
+    [
+      index,
+      ...publicPages.map((page) => sourceFor(page, c.env.ISSUER)),
+      skill,
+    ].join("\n\n---\n\n")
+  )
+);
 publicSite.get("/robots.txt", (c) =>
   c.text(`User-agent: *\nAllow: /\nSitemap: ${c.env.ISSUER}/sitemap.xml\n`)
 );
@@ -108,14 +120,16 @@ publicSite.get("*", async (c, next) => {
   const { path } = c.req;
   if (path.endsWith(".md")) {
     const page = publicPages.find((item) => item.markdown === path);
-    return page ? serveMarkdown(c, page.source) : c.notFound();
+    return page
+      ? serveMarkdown(c, sourceFor(page, c.env.ISSUER))
+      : c.notFound();
   }
   const page = publicPages.find((item) => item.path === path);
   if (!page) {
     return next();
   }
   if (prefersMarkdown(c.req.header("accept") ?? "")) {
-    c.res = serveMarkdown(c, page.source);
+    c.res = serveMarkdown(c, sourceFor(page, c.env.ISSUER));
   } else {
     await next();
   }

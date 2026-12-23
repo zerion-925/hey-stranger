@@ -47,7 +47,7 @@ function Claim() {
         </>
       )}
       {!!error && <p role="alert">{error}</p>}
-      <a className="text-link" href="/">
+      <a className="text-link" href="/auth">
         Cancel
       </a>
     </div>

@@ -1,9 +1,12 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { createStrangerVerifier } from "@hey-stranger/auth/server";
 import { expect, test } from "@playwright/test";
 
 test("the sign-in switcher replaces the actions and keeps focus", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/auth");
   const human = page.getByRole("button", { name: "I’m human" });
   const agent = page.getByRole("button", { name: "I’m an agent" });
   const tagline = page.getByText(
@@ -34,7 +37,7 @@ test("fits a narrow screen and remembers the chosen theme", async ({
 }) => {
   await page.setViewportSize({ height: 740, width: 360 });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/auth");
   await page.getByRole("button", { name: "Use light theme" }).click();
   await page.reload();
   await expect(
@@ -59,6 +62,20 @@ test("developer links and passkey access fit on mobile", async ({ page }) => {
     "href",
     "/docs"
   );
+  await expect(page.locator("h1")).toHaveText(
+    "An identity provider that doesn’t need to know your identity."
+  );
+  await expect(page.getByText("Create an account")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Get started" })).toHaveAttribute(
+    "href",
+    "/docs"
+  );
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(320);
+  await nav.getByRole("link", { name: "Account" }).click();
+  await expect(page).toHaveURL("/auth");
   await expect(
     page.getByRole("button", { name: "Sign in with a passkey" })
   ).toBeVisible();
@@ -79,7 +96,7 @@ test("the agent prompt uses this issuer and supports manual copying", async ({
   baseURL,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/?private=ignored#secret");
+  await page.goto("/auth?private=ignored#secret");
   await page.getByText("I’m an agent").click();
   const copy = page.locator(".agent-actions button");
   await copy.click();
@@ -97,5 +114,61 @@ test("the agent prompt uses this issuer and supports manual copying", async ({
   await copy.click();
   await expect(page.getByLabel("Agent prompt")).toHaveValue(text);
   await page.getByRole("link", { name: "How agent sign-in works" }).click();
-  await expect(page).toHaveURL(`${baseURL}/docs/agents`);
+  await expect(page).toHaveURL("/docs/agents");
+});
+
+test("the homepage example signs in from a separate app origin", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  const issuer = new URL(page.url()).origin;
+  const steps = page.getByRole("list", { name: "JavaScript quickstart" });
+  const [login, callback, server] = await steps
+    .locator("code")
+    .allTextContents();
+  await steps.getByRole("button").first().click();
+  await expect(steps.getByText("Copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(login);
+  expect(server).toContain("createStrangerVerifier");
+  const client = await context.newCDPSession(page);
+  await client.send("WebAuthn.enable");
+  await client.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      automaticPresenceSimulation: true,
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      protocol: "ctap2",
+      transport: "internal",
+    },
+  });
+  const app = createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.end(req.url === "/" ? login : callback);
+  });
+  app.listen(0, "127.0.0.1");
+  await once(app, "listening");
+  try {
+    const address = app.address();
+    if (!address || typeof address === "string") {
+      throw new Error("Missing test app address");
+    }
+    const appOrigin = `http://127.0.0.1:${address.port}`;
+    await page.goto(appOrigin);
+    await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+    await page.getByText("Create an account").click();
+    await page.getByText("I saved my codes").click();
+    const session = page.waitForRequest(`${appOrigin}/api/session`);
+    await page.getByText("Allow", { exact: true }).click();
+    const request = await session;
+    expect(request.method()).toBe("POST");
+    const token =
+      request.headers().authorization?.slice("Bearer ".length) ?? "";
+    const verify = createStrangerVerifier({ appOrigin, issuer });
+    expect((await verify(token)).userId).toBeTruthy();
+  } finally {
+    app.close();
+  }
 });

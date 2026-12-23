@@ -45,9 +45,7 @@ test("follow the homepage guide to server verification", async ({ page }) => {
     .getByRole("link", { exact: false, name: "hey stranger" })
     .first()
     .click();
-  await expect(
-    page.getByRole("button", { name: "Sign in with a passkey" })
-  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Get started" })).toBeVisible();
 });
 
 test("copy the current guide as Markdown", async ({ page, context }) => {
@@ -111,6 +109,7 @@ test("each indexed page serves the same Markdown by URL and content negotiation"
     })
   );
   for (const path of [
+    "/auth",
     "/me",
     "/recover",
     "/authorize",
@@ -123,6 +122,7 @@ test("each indexed page serves the same Markdown by URL and content negotiation"
   }
   await Promise.all(
     [
+      "/auth.md",
       "/me.md",
       "/recover.md",
       "/authorize.md",

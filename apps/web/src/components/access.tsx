@@ -254,7 +254,7 @@ export function Access({
               Back to sign in
             </button>
           ) : (
-            <a className="text-link" href="/">
+            <a className="text-link" href="/auth">
               Back to sign in
             </a>
           )}

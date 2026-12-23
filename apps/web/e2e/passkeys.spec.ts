@@ -15,7 +15,7 @@ test("a discoverable credential signs back in, but its ceremony cannot be replay
       transport: "internal",
     },
   });
-  await page.goto("/");
+  await page.goto("/auth");
   const finish = page.waitForRequest("**/api/finish");
   await page.getByText("Create an account").click();
   await expect(
@@ -49,7 +49,7 @@ test("only one recovery request consumes a code and replacement restores sign-in
       transport: "internal",
     },
   });
-  await page.goto("/");
+  await page.goto("/auth");
   await page.getByText("Create an account").click();
   const codes = (await page.getByLabel("Recovery codes").inputValue()).split(
     "\n"
@@ -95,7 +95,7 @@ test("a second passkey can be labeled and revoked", async ({ page }) => {
       },
     });
   const first = await add();
-  await page.goto("/");
+  await page.goto("/auth");
   await page.getByText("Create an account").click();
   await page.getByText("I saved my codes").click();
   await page.getByText("Manage passkeys").click();
