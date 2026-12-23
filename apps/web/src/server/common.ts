@@ -66,3 +66,25 @@ export async function session(c: Ctx) {
     now()
   ).first<{ id: string; account: string; created: number }>();
 }
+
+export async function requireSession(c: Ctx, fresh = false) {
+  const current = await session(c);
+  if (!current || (fresh && current.created < now() - 300)) {
+    return reject();
+  }
+  return current;
+}
+export async function limit(c: Ctx, key: string, max: number) {
+  const time = now();
+  const bucket = await hash(key + Math.floor(time / 900));
+  await sql(c, "DELETE FROM limits WHERE expires<=?", time).run();
+  const value = await sql(
+    c,
+    "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1 RETURNING hits",
+    bucket,
+    time + 900
+  ).first<number>("hits");
+  if (!value || value > max) {
+    throw new HTTPException(429, { message: "Try again later" });
+  }
+}

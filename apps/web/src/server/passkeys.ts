@@ -13,15 +13,19 @@ import {
   type Ctx,
   cookie,
   hash,
+  limit,
   now,
   reject,
+  requireSession,
   secret,
   session,
   sql,
   writeCookie,
 } from "./common";
 
+import { keys, rotate } from "./recovery";
 export const passkeys = new Hono<App>();
+passkeys.route("/", keys);
 const lifetime = 30 * 86_400;
 function registration(c: Ctx, account: string) {
   return generateRegistrationOptions({
@@ -40,7 +44,8 @@ async function remember(
   c: Ctx,
   purpose: string,
   challenge: string,
-  account: string | null
+  account: string | null,
+  proof: string | null = null
 ) {
   const key = secret();
   await c.env.DB.batch([
@@ -48,18 +53,57 @@ async function remember(
     sql(c, "DELETE FROM sessions WHERE expires<=?", now()),
     sql(
       c,
-      "INSERT INTO challenges VALUES(?,?,?,?,?)",
+      "INSERT INTO challenges VALUES(?,?,?,?,?,?)",
       await hash(key),
       purpose,
       challenge,
       account,
-      now() + 300
+      now() + 300,
+      proof
     ),
   ]);
   writeCookie(c, "challenge", key, 300);
 }
 passkeys.post("/options", async (c) => {
-  const purpose = (await c.req.json().catch(reject))?.purpose;
+  const { purpose, code } = (await c.req.json().catch(reject)) ?? {};
+  if (purpose === "add" || purpose === "recover") {
+    let proof: string, account: string;
+    if (purpose === "add") {
+      const s = await requireSession(c, true);
+      ({ account } = s);
+      proof = s.id;
+    } else {
+      await limit(
+        c,
+        `recovery:${c.req.header("cf-connecting-ip") ?? "local"}`,
+        10
+      );
+      if (typeof code !== "string") {
+        return reject();
+      }
+      proof = await hash(code.trim());
+      account =
+        (await sql(
+          c,
+          "UPDATE recovery SET used=1 WHERE hash=? AND used=0 RETURNING account",
+          proof
+        ).first<string>("account")) ?? reject();
+    }
+    const options = await registration(c, account);
+    if (purpose === "add") {
+      const rows = await sql(
+        c,
+        "SELECT id FROM passkeys WHERE account=?",
+        account
+      ).all<{ id: string }>();
+      options.excludeCredentials = rows.results.map(({ id }) => ({
+        id,
+        type: "public-key",
+      }));
+    }
+    await remember(c, purpose, options.challenge, account, proof);
+    return c.json(options);
+  }
   if (purpose !== "register" && purpose !== "login") {
     return reject();
   }
@@ -85,7 +129,9 @@ async function enroll(
   c: Ctx,
   challenge: string,
   account: string,
-  response: RegistrationResponseJSON
+  response: RegistrationResponseJSON,
+  proof?: string,
+  recover = false
 ) {
   const result = await verifyRegistrationResponse({
     ...expected(c, challenge),
@@ -95,11 +141,16 @@ async function enroll(
     return reject();
   }
   const { id, publicKey, counter } = result.registrationInfo.credential;
+  // A concurrent reset or sign-out must fail the NOT NULL constraint and roll back the batch.
+  const owner = recover
+    ? "(SELECT account FROM recovery WHERE account=? AND hash=? AND used=1)"
+    : "(SELECT account FROM sessions WHERE account=? AND id=? AND expires>unixepoch())";
   return sql(
     c,
-    "INSERT INTO passkeys(id,account,public_key,counter) VALUES(?,?,?,?)",
+    `INSERT INTO passkeys(id,account,public_key,counter) VALUES(?,${proof ? owner : "?"},?,?)`,
     id,
     account,
+    ...(proof ? [proof] : []),
     isoBase64URL.fromBuffer(publicKey),
     counter
   );
@@ -153,22 +204,59 @@ passkeys.post("/finish", async (c) => {
     await hash(cookie(c, "challenge")),
     purpose,
     now()
-  ).first<{ account: string | null; challenge: string }>();
-  if (!record) {
+  ).first<{
+    account: string | null;
+    challenge: string;
+    proof: string | null;
+  }>();
+  if (record === null) {
     return reject();
   }
   const token = secret();
   const id = await hash(token);
   const time = now();
-  if (purpose === "register" && record.account) {
+  let codes: string[] | undefined;
+  if (purpose === "add" && record.account && record.proof) {
+    const current = await requireSession(c, true);
+    if (current.id !== record.proof) {
+      return reject();
+    }
+    await (
+      await enroll(c, record.challenge, record.account, response, record.proof)
+    ).run();
+    return c.json({ ok: true });
+  }
+  if (["register", "recover"].includes(purpose) && record.account) {
+    const { account } = record;
+    const recovering = purpose === "recover";
+    if (recovering && !record.proof) {
+      return reject();
+    }
+    const next = await rotate(c, account);
+    ({ codes } = next);
+    const credential = await enroll(
+      c,
+      record.challenge,
+      account,
+      response,
+      record.proof ?? undefined,
+      recovering
+    );
     await c.env.DB.batch([
-      sql(c, "INSERT INTO accounts VALUES(?)", record.account),
-      await enroll(c, record.challenge, record.account, response),
+      ...(recovering
+        ? [
+            sql(c, "DELETE FROM passkeys WHERE account=?", account),
+            sql(c, "DELETE FROM sessions WHERE account=?", account),
+            sql(c, "DELETE FROM challenges WHERE account=?", account),
+          ]
+        : [sql(c, "INSERT INTO accounts VALUES(?)", account)]),
+      credential,
+      ...next.statements,
       sql(
         c,
         "INSERT INTO sessions VALUES(?,?,?,?)",
         id,
-        record.account,
+        account,
         time,
         time + lifetime
       ),
@@ -205,7 +293,7 @@ passkeys.post("/finish", async (c) => {
     return reject();
   }
   writeCookie(c, "session", token, lifetime);
-  return c.json({ ok: true });
+  return c.json({ codes, ok: true });
 });
 passkeys.get("/session", async (c) => c.json({ active: !!(await session(c)) }));
 passkeys.post("/logout", async (c) => {
