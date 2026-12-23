@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../client";
 import { Access } from "../components/access";
 
+import { AgentSettings, type OwnedAgent } from "../components/agent-settings";
+
 interface Profile {
+  agents: OwnedAgent[];
   apps: { origin: string; share_name: number }[];
   name: string | null;
   sessions: { id: string; current: number; created: number }[];
@@ -78,6 +81,14 @@ function Settings() {
               </Button>
             </div>
           ))}
+          {data.agents.length > 0 && (
+            <>
+              <h3>Claimed agents</h3>
+              {data.agents.map((agent) => (
+                <AgentSettings agent={agent} key={agent.id} reload={load} />
+              ))}
+            </>
+          )}
           <h3>Sessions</h3>
           {data.sessions.map((s) => (
             <Button
@@ -100,8 +111,8 @@ function Settings() {
           <details>
             <summary>Delete account</summary>
             <p>
-              All passkeys and app identities will be lost. This cannot be
-              undone. Apps may keep their own records.
+              All passkeys, app identities and claimed agents will be lost. This
+              cannot be undone. Apps may keep their own records.
             </p>
             <form
               onSubmit={(e) => {

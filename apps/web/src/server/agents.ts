@@ -95,9 +95,34 @@ agents.post("/prove", async (c) => {
     }
     return c.json({ fingerprint });
   }
+  if (payload.action === "prepare-key") {
+    const code = secret();
+    await sql(
+      c,
+      "INSERT INTO challenges(id,purpose,challenge,expires) VALUES(?,'agent-key',?,?)",
+      await hash(code),
+      fingerprint,
+      now() + 300
+    ).run();
+    return c.json({ code, fingerprint });
+  }
+  if (payload.action === "claim") {
+    const token = secret();
+    const result = await sql(
+      c,
+      "UPDATE agents SET claim_hash=?,claim_expires=? WHERE fingerprint=? AND owner IS NULL AND disabled=0",
+      await hash(token),
+      now() + 300,
+      fingerprint
+    ).run();
+    if (!result.meta.changes) {
+      return reject();
+    }
+    return c.json({ fingerprint, url: `${c.env.ISSUER}/claim#${token}` });
+  }
   const agent = await sql(
     c,
-    "SELECT id FROM agents WHERE fingerprint=?",
+    "SELECT id FROM agents WHERE fingerprint=? AND disabled=0",
     fingerprint
   ).first<string>("id");
   if (!agent) {
@@ -110,7 +135,7 @@ agents.post("/prove", async (c) => {
   const connection = await sql(
     c,
     `INSERT INTO agent_apps(agent,origin,subject,grant_id)
-    SELECT id,?,?,? FROM agents WHERE id=? AND fingerprint=?
+    SELECT id,?,?,? FROM agents WHERE id=? AND fingerprint=? AND disabled=0
     ON CONFLICT(agent,origin) DO UPDATE SET origin=excluded.origin
     RETURNING subject,grant_id`,
     origin,
