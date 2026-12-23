@@ -130,9 +130,7 @@ test("the homepage example signs in from a separate app origin", async ({
   await page.goto("/");
   const issuer = new URL(page.url()).origin;
   const steps = page.getByRole("region", { name: "Integration examples" });
-  await expect(
-    steps.getByRole("link", { name: "Hosted script" })
-  ).toHaveAttribute("href", "/hey-stranger.js");
+  await expect(steps.locator('a[href="/hey-stranger.js"]')).toHaveCount(0);
   await expect(steps.locator("details[open]")).toHaveCount(1);
   await expect(steps.locator("code span").first()).toBeVisible();
   await expect(steps.locator("code")).toHaveCount(3);

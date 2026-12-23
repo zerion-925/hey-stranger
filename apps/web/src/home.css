@@ -70,6 +70,7 @@
 }
 .snippet {
   position: relative;
+  margin-bottom: 1rem;
   background: #19191c;
   border: 1px solid #353539;
   border-radius: 0.75rem;
@@ -103,17 +104,6 @@
 .snippet svg {
   width: 1rem;
   height: 1rem;
-}
-.examples details > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 0.875rem;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.examples details:not(:first-child) .snippet {
-  margin-bottom: 1rem;
 }
 .home .integrations {
   gap: 0 1.25rem;

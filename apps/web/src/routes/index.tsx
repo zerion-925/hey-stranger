@@ -74,9 +74,6 @@ function Home() {
           >
             <summary>{example.label}</summary>
             <Snippet {...example} />
-            {example.name === "JavaScript" && (
-              <a href="/hey-stranger.js">Hosted script</a>
-            )}
           </details>
         ))}
         <nav aria-label="Developer guides" className="integrations">
