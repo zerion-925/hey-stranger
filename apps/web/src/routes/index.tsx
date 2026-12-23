@@ -20,7 +20,7 @@ function Home() {
                 <p className="text-muted-foreground text-base text-balance">
                   Your passkey stays with your device or password manager. Each
                   app recognizes you by its own ID. You decide whether to share
-                  a name or email.
+                  a display name.
                 </p>
               </>
             ) : (

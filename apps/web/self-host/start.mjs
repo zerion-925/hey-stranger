@@ -27,8 +27,6 @@ const env = {
   ASSETS: assets,
   DB: openDatabase(process.env.DATABASE_PATH ?? "hey-stranger.sqlite"),
   ISSUER: issuer,
-  MAIL_ENDPOINT: process.env.MAIL_ENDPOINT,
-  MAIL_TOKEN: process.env.MAIL_TOKEN,
   SIGNING_KEYS: process.env.SIGNING_KEYS,
 };
 serve({

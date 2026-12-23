@@ -5,7 +5,6 @@ export interface Config {
 }
 export interface Fields {
   displayName?: boolean;
-  email?: boolean;
 }
 function origin(value: string) {
   const url = new URL(value);
@@ -48,9 +47,7 @@ export function createSignInUrl(
     code_challenge: options.challenge,
     code_challenge_method: "S256",
     redirect_uri: redirect,
-    scope: [options.displayName ? "name" : "", options.email ? "email" : ""]
-      .join(" ")
-      .trim(),
+    scope: options.displayName ? "name" : "",
     state: options.state,
   });
   return `${issuer}/authorize?${params}`;

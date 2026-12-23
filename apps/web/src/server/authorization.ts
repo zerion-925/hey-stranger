@@ -103,48 +103,41 @@ authorization.post("/api/authorize", async (c) => {
     target.searchParams.set("error", "access_denied");
     return c.json({ redirect: target.href });
   }
-  const profile =
-    (await sql(
-      c,
-      "SELECT name,email FROM accounts WHERE id=?",
-      s.account
-    ).first<{ name: string | null; email: string | null }>()) ?? reject();
-  const fields = String(scope).split(" ");
-  const name = fields.includes("name") ? profile.name : null;
-  const email = fields.includes("email") ? profile.email : null;
+  const name = String(scope).split(" ").includes("name")
+    ? await sql(
+        c,
+        "SELECT name FROM accounts WHERE id=?",
+        s.account
+      ).first<string>("name")
+    : null;
   if (decision === "allow") {
     await sql(
       c,
-      "INSERT INTO connections(account,origin,subject,grant_id,share_name,share_email) SELECT ?,?,?,?,coalesce(name=?,0),coalesce(email=?,0) FROM accounts WHERE id=? AND EXISTS(SELECT 1 FROM sessions WHERE id=?) ON CONFLICT(account,origin) DO UPDATE SET grant_id=coalesce(grant_id,excluded.grant_id),share_name=excluded.share_name,share_email=excluded.share_email",
+      "INSERT INTO connections(account,origin,subject,grant_id,share_name) SELECT ?,?,?,?,coalesce(name=?,0) FROM accounts WHERE id=? AND EXISTS(SELECT 1 FROM sessions WHERE id=?) ON CONFLICT(account,origin) DO UPDATE SET grant_id=coalesce(grant_id,excluded.grant_id),share_name=excluded.share_name",
       s.account,
       origin,
       secret(),
       secret(),
       share?.name === name ? name : null,
-      share?.email === email ? email : null,
       s.account,
       s.id
     ).run();
   }
   const grant = await sql(
     c,
-    "SELECT * FROM connections WHERE account=? AND origin=? AND grant_id IS NOT NULL",
+    "SELECT subject,grant_id,share_name FROM connections WHERE account=? AND origin=? AND grant_id IS NOT NULL",
     s.account,
     origin
   ).first<Code>();
-  if (
-    !grant ||
-    (decision !== "allow" &&
-      ((name && !grant.share_name) || (email && !grant.share_email)))
-  ) {
-    return c.json({ email, name, origin });
+  if (!grant || (decision !== "allow" && name && !grant.share_name)) {
+    return c.json({ name, origin });
   }
   const code = secret();
   await c.env.DB.batch([
     sql(c, "DELETE FROM codes WHERE expires<=?", now()),
     sql(
       c,
-      "INSERT INTO codes VALUES(?,?,?,?,?,?,?,?,?)",
+      "INSERT INTO codes(hash,grant_id,session,subject,redirect,challenge,expires,share_name) VALUES(?,?,?,?,?,?,?,?)",
       await hash(code),
       grant.grant_id,
       s.id,
@@ -152,8 +145,7 @@ authorization.post("/api/authorize", async (c) => {
       redirect,
       challenge,
       now() + 120,
-      name ? grant.share_name : 0,
-      email ? grant.share_email : 0
+      name ? grant.share_name : 0
     ),
   ]);
   target.searchParams.set("code", code);
@@ -162,7 +154,6 @@ authorization.post("/api/authorize", async (c) => {
 
 interface Code {
   grant_id: string;
-  share_email: number;
   share_name: number;
   subject: string;
 }
@@ -196,12 +187,12 @@ async function exchange(c: Ctx) {
   }
   const connection = await sql(
     c,
-    "SELECT subject,grant_id,name,email,share_name,share_email FROM connections JOIN sessions USING(account) JOIN accounts ON accounts.id=connections.account WHERE subject=? AND origin=? AND grant_id IS NOT NULL AND sessions.id=? AND expires>?",
+    "SELECT subject,grant_id,name,share_name FROM connections JOIN sessions USING(account) JOIN accounts ON accounts.id=connections.account WHERE subject=? AND origin=? AND grant_id IS NOT NULL AND sessions.id=? AND expires>?",
     consumed.subject,
     origin,
     consumed.session,
     now()
-  ).first<Code & { name: string | null; email: string | null }>();
+  ).first<Code & { name: string | null }>();
   if (!connection || connection.grant_id !== consumed.grant_id) {
     return reject();
   }
@@ -210,9 +201,6 @@ async function exchange(c: Ctx) {
     grant: connection.grant_id,
     ...(connection.name && connection.share_name && consumed.share_name
       ? { name: connection.name }
-      : {}),
-    ...(connection.email && connection.share_email && consumed.share_email
-      ? { email: connection.email, email_verified: true }
       : {}),
   })
     .setProtectedHeader({ alg: "ES256", kid })

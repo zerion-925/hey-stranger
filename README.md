@@ -34,7 +34,7 @@ pnpm check:packages
 
 ## Account settings
 
-Open `/me` after signing in. Sensitive changes require a passkey sign-in within the last five minutes. Email is optional. To enable it, configure `MAIL_ENDPOINT` and `MAIL_TOKEN` as server secrets. The HTTPS endpoint receives a bearer-authenticated JSON POST with `to` and `url`. Deliver the URL unchanged and return a 2xx status. Keep verification URLs out of logs. Links expire in 15 minutes and require the matching signed-in account.
+Open `/me` to set an optional display name, disconnect apps, end sessions or delete your account. Sensitive changes require a passkey sign-in within the last five minutes. Apps can request your display name with `signIn({ displayName: true })`. You can approve sign-in without sharing it.
 
 ## Plain HTML
 
@@ -57,9 +57,9 @@ See the [server integration](packages/auth/README.md) and [React example](packag
 
 ## Identity and recovery
 
-A user can sign up with a discoverable passkey alone. The app receives a stable pseudonymous ID for its exact origin. Use the verified issuer and subject together as the app account key. Changing the scheme, host or port creates a distinct app. The provider sees connections. A shared email address or name can identify the user across apps.
+A user can sign up with a discoverable passkey alone. The app receives a stable pseudonymous ID for its exact origin. Use the verified issuer and subject together as the app account key. Changing the scheme, host or port creates a distinct app. The provider sees connections. A shared display name can identify the user across apps.
 
-Download the ten recovery codes once and keep them offline. Add a backup passkey under **Manage passkeys**. Starting recovery at `/recover` consumes one code even if you cancel enrollment. Successful recovery replaces every passkey, provider session and recovery code while keeping all app IDs. Losing all passkeys and codes locks you out permanently. Email never restores access.
+Download the ten recovery codes once and keep them offline. Add a backup passkey under **Manage passkeys**. Starting recovery at `/recover` consumes one code even if you cancel enrollment. Successful recovery replaces every passkey, provider session and recovery code while keeping all app IDs. Losing all passkeys and codes locks you out permanently.
 
 The authorization code expires in two minutes. Only an exact `/auth/callback` URL is accepted. Use HTTPS except for local loopback development. Access to a provider session can last 30 days. The app receives a five-minute identity token, with no refresh token. A new sign-in can reuse provider consent. Online checks validate current app approval. Offline verification remains valid until expiry. Deleting a provider account does not erase app records or terminate independent app sessions. This is a code flow with PKCE, without full OpenID Connect support.
 
@@ -91,7 +91,7 @@ Open `http://localhost:4173`. SQLite migrations run on startup. For production, 
 ### Cloudflare Workers and D1
 
 1. Create a D1 database for this instance. In a deployment copy of `apps/web/wrangler.jsonc`, replace the local database ID and set `ISSUER` to your canonical HTTPS origin. Keep the binding name `DB`.
-2. From `apps/web`, use Wrangler secrets for `SIGNING_KEYS` and optional mail settings. Keep preview and production data separate.
+2. From `apps/web`, set `SIGNING_KEYS` as a Wrangler secret. Keep preview and production data separate.
 3. Build from the repository root with `pnpm build`. From `apps/web`, apply migrations with `pnpm exec wrangler d1 migrations apply DB --remote` and deploy the generated configuration with `pnpm exec wrangler deploy --config dist/hey_stranger_web/wrangler.json`.
 4. Confirm health, JWKS, passkey enrollment, the callback and the hosted script on the configured origin. Validate the origin and rate limits before accepting production traffic.
 

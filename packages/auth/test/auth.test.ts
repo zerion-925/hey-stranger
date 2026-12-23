@@ -10,11 +10,13 @@ it("validates state on success and denial", async () => {
   const url = new URL(
     createSignInUrl({
       appOrigin: "https://app.example",
+      displayName: true,
       issuer: "https://id.example",
       ...bundle,
     })
   );
   expect(url.searchParams.get("code_challenge")).toHaveLength(43);
+  expect(url.searchParams.get("scope")).toBe("name");
   expect(url.href).not.toContain(bundle.verifier);
   const target = new URL(
     "https://app.example/auth/callback?code=abc&state=other"
