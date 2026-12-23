@@ -8,6 +8,7 @@
     "src",
     "vite.config.ts",
     "vite.hosted.ts",
+    "vite.node.ts",
     "vitest.config.ts",
     "playwright.config.ts"
   ]

@@ -3,7 +3,7 @@ An identity provider that doesn’t need to know your identity.
 
 ## Local development
 
-The [Edge Stack](https://github.com/zerion-925/edge-stack/tree/f4818a46a761ca2a985c98bb5dbceabe7c752423) scaffold runs a React frontend and a Hono Worker in one app. It currently includes the introduction, theme controls and a health check. Passkey registration and login use local D1 on http://localhost:4173.
+Built on [Edge Stack](https://github.com/zerion-925/edge-stack/tree/f4818a46a761ca2a985c98bb5dbceabe7c752423). React and Hono serve the same provider on Workers with D1 or Node with SQLite. Use a dedicated origin for the provider. Each relying app needs its own trusted origin.
 
 Use Node 24.15 or later in the Node 24 series and the pnpm version pinned in the root manifest.
 
@@ -27,6 +27,9 @@ pnpm test
 pnpm build
 pnpm --filter @hey-stranger/web exec playwright install chromium
 pnpm test:e2e
+SELF_HOST=1 pnpm test:e2e
+pnpm --filter @hey-stranger/web test:node
+pnpm check:packages
 ```
 
 ## Account settings
@@ -51,3 +54,49 @@ Serve the same page on `/` and `/auth/callback`. Replace the example issuer with
 ```
 
 See the [server integration](packages/auth/README.md) and [React example](packages/react/README.md). The SDK packages are private during development.
+
+## Identity and recovery
+
+A user can sign up with a discoverable passkey alone. The app receives a stable pseudonymous ID for its exact origin. Use the verified issuer and subject together as the app account key. Changing the scheme, host or port creates a distinct app. The provider sees connections. A shared email address or name can identify the user across apps.
+
+Download the ten recovery codes once and keep them offline. Add a backup passkey under **Manage passkeys**. Starting recovery at `/recover` consumes one code even if you cancel enrollment. Successful recovery replaces every passkey, provider session and recovery code while keeping all app IDs. Losing all passkeys and codes locks you out permanently. Email never restores access.
+
+The authorization code expires in two minutes. Only an exact `/auth/callback` URL is accepted. Use HTTPS except for local loopback development. Access to a provider session can last 30 days. The app receives a five-minute identity token, with no refresh token. A new sign-in can reuse provider consent. Online checks validate current app approval. Offline verification remains valid until expiry. Deleting a provider account does not erase app records or terminate independent app sessions. This is a code flow with PKCE, without full OpenID Connect support.
+
+## Hosting
+
+Use the same source and SQL migrations for either target. Choose a stable issuer before onboarding users. WebAuthn uses its hostname as the relying party ID. Keep backups of the database and keys and protect them like the live system. Rehearse recovery before serving users. A stale backup can restore revoked credentials, consumed codes or deleted records.
+
+### Keys
+
+For local tests at `http://localhost:4173`, an ephemeral signing key is generated on demand. For production, generate a P-256 private JWK in a secure environment and store the JSON array in the secret `SIGNING_KEYS`. Never commit the output or put it in a Vite client variable.
+
+```sh
+node -e 'const {privateKey}=require("node:crypto").generateKeyPairSync("ec",{namedCurve:"P-256"});process.stdout.write(JSON.stringify([privateKey.export({format:"jwk"})]))'
+```
+
+The first key signs tokens. Additional entries can be public P-256 JWKs. Publish the next public key in advance, put the corresponding private key first when rotating and retain the old public key until issued tokens expire. Verify the public set at `/.well-known/jwks.json`.
+
+### Node and SQLite
+
+After the frozen install, run these commands from the workspace root.
+
+```sh
+pnpm build
+pnpm --filter @hey-stranger/web start
+```
+
+Open `http://localhost:4173`. SQLite migrations run on startup. For production, set `ISSUER` to the exact public HTTPS origin without a trailing slash, configure signing keys and set `DATABASE_PATH` to an absolute path on durable storage outside the static directory. Run a single instance behind an HTTPS reverse proxy. The server listens on 127.0.0.1 at `PORT` (default 4173). Preserve the public Host and Origin headers. The server uses the socket peer for recovery throttling, so clients behind one proxy share the limit. Apply request size and per-client rate limits at the proxy. Exclude credentials, callback queries, cookies and authorization headers from logs.
+
+### Cloudflare Workers and D1
+
+1. Create a D1 database for this instance. In a deployment copy of `apps/web/wrangler.jsonc`, replace the local database ID and set `ISSUER` to your canonical HTTPS origin. Keep the binding name `DB`.
+2. From `apps/web`, use Wrangler secrets for `SIGNING_KEYS` and optional mail settings. Keep preview and production data separate.
+3. Build from the repository root with `pnpm build`. From `apps/web`, apply migrations with `pnpm exec wrangler d1 migrations apply DB --remote` and deploy the generated configuration with `pnpm exec wrangler deploy --config dist/hey_stranger_web/wrangler.json`.
+4. Confirm health, JWKS, passkey enrollment, the callback and the hosted script on the configured origin. Validate the origin and rate limits before accepting production traffic.
+
+## Release checklist
+
+Both SDK manifests stay private during development. `pnpm check:packages` builds both packages, packs with pnpm to resolve workspace ranges, installs the tarballs in a temporary npm project and imports the browser, server and React entry points. It does not publish.
+
+For an approved release, confirm npm scope ownership and licensing, choose compatible versions, remove the private flag only on the two SDKs and review the packed files. Publish the auth package first, followed by React. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for later releases. Build the hosted script from that same auth version. Preserve previous immutable versioned assets when updating the deployment. Keep the unversioned URL revalidated.
