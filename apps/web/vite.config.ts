@@ -10,7 +10,11 @@ export default defineConfig({
     tanstackRouter({ autoCodeSplitting: true, target: "react" }),
     react(),
     tailwindcss(),
-    cloudflare(),
+    cloudflare({
+      persistState: process.env.TEST_STATE
+        ? { path: process.env.TEST_STATE }
+        : true,
+    }),
   ],
   resolve: {
     alias: {

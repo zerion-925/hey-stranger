@@ -49,3 +49,14 @@ it.each(["null", "{", JSON.stringify({ purpose: "login", response: {} })])(
     expect(response.status).toBe(400);
   }
 );
+
+it.each([
+  "https://user@app.test/auth/callback",
+  "https://app.test/auth/callback?next=/",
+  "http://app.test/auth/callback",
+  "https://app.test/elsewhere",
+  "https://app.test/auth/callback#hash",
+])("rejects unsafe redirects %s", async (redirect) => {
+  const { callback } = await import("../server/authorization");
+  expect(() => callback(redirect)).toThrow();
+});
