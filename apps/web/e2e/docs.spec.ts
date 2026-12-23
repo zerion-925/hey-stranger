@@ -61,6 +61,7 @@ test("copy the current guide as Markdown", async ({ page, context }) => {
 const markdownLink = /\]\((?<path>\/[^)]+\.md)\)/gu;
 test("each indexed page serves the same Markdown by URL and content negotiation", async ({
   request,
+  page,
   baseURL,
 }) => {
   const index = await (await request.get("/llms.txt")).text();
@@ -70,7 +71,14 @@ test("each indexed page serves the same Markdown by URL and content negotiation"
     `${baseURL}/sitemap.xml`
   );
   const links = Array.from(index.matchAll(markdownLink), (m) => m[1] ?? "");
-  expect(links).toHaveLength(9);
+  await page.goto("/docs");
+  const guides = await page
+    .getByRole("navigation", { name: "Documentation" })
+    .getByRole("link")
+    .evaluateAll((items) =>
+      items.map((item) => `${item.getAttribute("href")}.md`)
+    );
+  expect(links).toEqual(["/index.md", ...guides]);
   await Promise.all(
     links.map(async (url) => {
       const path = url === "/index.md" ? "/" : url.slice(0, -3);
@@ -100,7 +108,7 @@ test("each indexed page serves the same Markdown by URL and content negotiation"
     "/authorize",
     "/claim",
     "/docs/missing",
-    "/PLAN.local",
+    "/private",
   ]) {
     expect(index).not.toContain(`(${path}.md)`);
     expect(sitemap).not.toContain(`<loc>${baseURL}${path}</loc>`);
@@ -112,7 +120,7 @@ test("each indexed page serves the same Markdown by URL and content negotiation"
       "/authorize.md",
       "/claim.md",
       "/docs/missing.md",
-      "/PLAN.local.md",
+      "/private.md",
     ].map(async (path) => {
       expect((await request.get(path)).status()).toBe(404);
     })
