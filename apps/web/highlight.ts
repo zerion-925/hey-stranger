@@ -6,10 +6,10 @@ import { quickstart } from "./src/site";
 
 const heading = /<h2>(?<label>[^<]+)<\/h2>/gu;
 const punctuation = /[^a-z0-9]+/gu;
-const theme = "github-dark";
+const theme = "github-dark-default";
 const shiki = createHighlighter({
   langs: ["html", "js", "ts", "tsx", "sh"],
-  themes: [theme, "github-light"],
+  themes: [theme, "github-light-default"],
 });
 
 // Only compiled markup and token colors ship to the Worker or browser.
@@ -24,7 +24,7 @@ export const highlight: Plugin = {
           code({ text, lang }) {
             return highlighter.codeToHtml(text, {
               lang: lang || "text",
-              themes: { dark: theme, light: "github-light" },
+              themes: { dark: theme, light: "github-light-default" },
             });
           },
         },
