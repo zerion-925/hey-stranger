@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { parseAccept } from "hono/utils/accept";
-import { docs, integration, introduction, repository } from "../site";
+import { agents, docs, integration, introduction, repository } from "../site";
 import type { App, Ctx } from "./common";
 import { pages } from "./guides";
 
@@ -11,6 +11,9 @@ const home = {
     introduction.summary,
     `## ${introduction.headline}`,
     introduction.explanation,
+    `## ${agents.headline}`,
+    agents.description,
+    "[Set up the agent skill](/docs/agents.md)",
     `## ${integration.headline}`,
     integration.description,
     ["```tsx", integration.example, "```"].join("\n"),

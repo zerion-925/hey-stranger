@@ -22,3 +22,13 @@ export function Login() {
   headline: "add passkey sign-in.",
   note: "Development preview. Use your own issuer and verify tokens on your server.",
 };
+
+export const agents = {
+  description:
+    "Give your agent its own identity. Claim it with a passkey and choose separately whether it can act for you.",
+  headline: "sign in as an agent.",
+};
+
+export function agentPrompt(issuer: string) {
+  return `Install the Hey Stranger skill with npx skills add zerion-925/hey-stranger --skill hey-stranger -g. Use ${issuer} as the issuer. Create or reuse your independent agent profile, keep the key private on this device and send me the claim link and fingerprint privately. Leave the passkey confirmation to me. Do not request delegation.`;
+}
