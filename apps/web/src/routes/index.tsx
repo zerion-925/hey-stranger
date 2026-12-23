@@ -2,61 +2,47 @@ import { Button } from "@hey-stranger/ui/components/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { introduction, quickstart } from "../site";
+import { introduction } from "../site";
+import examples from "../site.ts?examples";
 import "../home.css";
 
-function Step({
-  title,
-  code,
-  expandable,
-}: {
-  title: string;
-  code: string;
-  expandable?: boolean;
-}) {
-  const [expanded, setExpanded] = useState(!expandable);
+function Snippet({ name, tokens: template }: (typeof examples)[number]) {
   const [status, setStatus] = useState("");
+  const tokens = template.map(({ content, ...token }) => ({
+    ...token,
+    content: content.replaceAll("https://issuer.example", location.origin),
+  }));
   async function copy() {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(
+        tokens.map((t) => t.content).join("")
+      );
       setStatus("Copied");
     } catch {
-      setExpanded(true);
-      setStatus("Select the code to copy");
+      setStatus("Select code to copy");
     }
     setTimeout(() => setStatus(""), 2500);
   }
   return (
-    <li>
-      <div>
-        <h2>{title}</h2>
-        <button
-          aria-label={`Copy code for ${title}`}
-          onClick={copy}
-          type="button"
-        >
-          <span aria-live="polite">{status}</span>
-          {status === "Copied" ? (
-            <Check aria-hidden="true" />
-          ) : (
-            <Copy aria-hidden="true" />
-          )}
-        </button>
-      </div>
-      <pre hidden={!expanded}>
-        <code>{code}</code>
+    <div className="snippet">
+      <pre>
+        <code>
+          {tokens.map(({ offset, color, content }) => (
+            <span key={offset} style={{ color }}>
+              {content}
+            </span>
+          ))}
+        </code>
       </pre>
-      {!!expandable && (
-        <button
-          aria-expanded={expanded}
-          className="expand"
-          onClick={() => setExpanded(!expanded)}
-          type="button"
-        >
-          {expanded ? "Hide callback code" : "Show callback code"}
-        </button>
-      )}
-    </li>
+      <button aria-label={`Copy ${name} code`} onClick={copy} type="button">
+        <span aria-live="polite">{status}</span>
+        {status === "Copied" ? (
+          <Check aria-hidden="true" />
+        ) : (
+          <Copy aria-hidden="true" />
+        )}
+      </button>
+    </div>
   );
 }
 
@@ -78,6 +64,21 @@ function Home() {
             <a href="/docs/self-hosting">Self-host</a>
           </Button>
         </div>
+      </div>
+      <section aria-label="Integration examples" className="examples">
+        {examples.map((example) => (
+          <details
+            key={example.name}
+            name="example"
+            open={example.name === "JavaScript"}
+          >
+            <summary>{example.label}</summary>
+            <Snippet {...example} />
+            {example.name === "JavaScript" && (
+              <a href="/hey-stranger.js">Hosted script</a>
+            )}
+          </details>
+        ))}
         <nav aria-label="Developer guides" className="integrations">
           {["JavaScript", "React", "Server", "Agents"].map((name) => (
             <a href={`/docs/${name.toLowerCase()}`} key={name}>
@@ -88,14 +89,8 @@ function Home() {
             </a>
           ))}
         </nav>
-      </div>
-      <ol aria-label="JavaScript quickstart" className="quickstart">
-        {quickstart(location.origin).map((step) => (
-          <Step key={step.title} {...step} />
-        ))}
-      </ol>
+      </section>
     </div>
   );
 }
-
 export const Route = createFileRoute("/")({ component: Home });

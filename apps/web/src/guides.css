@@ -155,3 +155,9 @@
     padding-top: 2rem;
   }
 }
+.dark .book .shiki {
+  background-color: var(--shiki-dark-bg) !important;
+}
+.dark .book .shiki span {
+  color: var(--shiki-dark) !important;
+}

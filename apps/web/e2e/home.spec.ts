@@ -13,7 +13,7 @@ test("the sign-in switcher replaces the actions and keeps focus", async ({
     "An identity provider that doesn’t need to know your identity.",
     { exact: true }
   );
-  await expect(tagline).toBeVisible();
+  await expect(tagline).toHaveCount(0);
   await expect(human).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.getByRole("button", { name: "Copy prompt for agent" })
@@ -22,13 +22,12 @@ test("the sign-in switcher replaces the actions and keeps focus", async ({
   await page.keyboard.press("Space");
   await expect(agent).toBeFocused();
   await expect(agent).toHaveAttribute("aria-pressed", "true");
-  await expect(tagline).toBeHidden();
+  await expect(page.locator("header nav a:visible")).toHaveCount(0);
   await expect(page.getByText("Sign in with a passkey")).toBeHidden();
   await expect(
     page.getByRole("heading", { name: "Hey, agent." })
   ).toBeVisible();
   await human.click();
-  await expect(tagline).toBeVisible();
   await expect(page.getByText("Sign in with a passkey")).toBeVisible();
 });
 
@@ -113,8 +112,7 @@ test("the agent prompt uses this issuer and supports manual copying", async ({
   });
   await copy.click();
   await expect(page.getByLabel("Agent prompt")).toHaveValue(text);
-  await page.getByRole("link", { name: "How agent sign-in works" }).click();
-  await expect(page).toHaveURL("/docs/agents");
+  await expect(page.locator('a[href^="/docs"]:visible')).toHaveCount(0);
 });
 
 test("the homepage example signs in from a separate app origin", async ({
@@ -124,9 +122,12 @@ test("the homepage example signs in from a separate app origin", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
   const issuer = new URL(page.url()).origin;
-  const steps = page.getByRole("list", { name: "JavaScript quickstart" });
-  await steps.getByRole("button", { name: "Show callback code" }).click();
-  await expect(steps.locator("code").nth(1)).toBeVisible();
+  const steps = page.getByRole("region", { name: "Integration examples" });
+  await expect(
+    steps.getByRole("link", { name: "Hosted script" })
+  ).toHaveAttribute("href", "/hey-stranger.js");
+  await expect(steps.locator("details[open]")).toHaveCount(1);
+  await expect(steps.locator("code span").first()).toBeVisible();
   await expect(steps.locator("code")).toHaveCount(3);
   const [login, callback, server] = await steps
     .locator("code")
@@ -134,6 +135,16 @@ test("the homepage example signs in from a separate app origin", async ({
   await steps.getByRole("button").first().click();
   await expect(steps.getByText("Copied")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(login);
+  await steps.getByText("Handle /auth/callback").click();
+  await expect(steps.locator("code").first()).toBeHidden();
+  await expect(steps.locator("code").nth(1)).toBeVisible();
+  await steps.getByText("Verify the token on your server").click();
+  await expect(steps.locator("code").last()).toBeVisible();
+  await expect(steps.locator("details[open]")).toHaveCount(1);
+  const markdown = await (await page.request.get("/index.md")).text();
+  for (const snippet of [login, callback, server]) {
+    expect(markdown).toContain(snippet);
+  }
   expect(server).toContain("createStrangerVerifier");
   const client = await context.newCDPSession(page);
   await client.send("WebAuthn.enable");

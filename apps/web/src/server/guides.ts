@@ -1,49 +1,36 @@
 import { Hono } from "hono";
 import { html, raw } from "hono/html";
-import { marked } from "marked";
-import account from "../guides/account.md?raw";
-import agents from "../guides/agents.md?raw";
-import docs from "../guides/docs.md?raw";
-import javascript from "../guides/javascript.md?raw";
-import privacy from "../guides/privacy.md?raw";
-import react from "../guides/react.md?raw";
-import selfHosting from "../guides/self-hosting.md?raw";
-import server from "../guides/server.md?raw";
-import sessions from "../guides/sessions.md?raw";
-import guidelines from "../policies/guidelines.md?raw";
-import privacyPolicy from "../policies/privacy.md?raw";
-import terms from "../policies/terms.md?raw";
+import account from "../guides/account.md?guide";
+import agents from "../guides/agents.md?guide";
+import docs from "../guides/docs.md?guide";
+import javascript from "../guides/javascript.md?guide";
+import privacy from "../guides/privacy.md?guide";
+import react from "../guides/react.md?guide";
+import selfHosting from "../guides/self-hosting.md?guide";
+import server from "../guides/server.md?guide";
+import sessions from "../guides/sessions.md?guide";
+import guidelines from "../policies/guidelines.md?guide";
+import privacyPolicy from "../policies/privacy.md?guide";
+import terms from "../policies/terms.md?guide";
 import type { App } from "./common";
 
 // Only these reviewed, bundled sources may supply HTML.
 export const pages = [
-  { path: "/docs", source: docs, title: "Get started" },
-  { path: "/docs/react", source: react, title: "React" },
-  { path: "/docs/javascript", source: javascript, title: "JavaScript" },
-  { path: "/docs/server", source: server, title: "Server verification" },
-  { path: "/docs/agents", source: agents, title: "Agent identities" },
-  { path: "/docs/sessions", source: sessions, title: "Sessions" },
-  { path: "/docs/privacy", source: privacy, title: "Identity and privacy" },
-  { path: "/docs/account", source: account, title: "Passkeys and recovery" },
-  { path: "/docs/self-hosting", source: selfHosting, title: "Self-hosting" },
+  { path: "/docs", ...docs, title: "Get started" },
+  { path: "/docs/react", ...react, title: "React" },
+  { path: "/docs/javascript", ...javascript, title: "JavaScript" },
+  { path: "/docs/server", ...server, title: "Server verification" },
+  { path: "/docs/agents", ...agents, title: "Agent identities" },
+  { path: "/docs/sessions", ...sessions, title: "Sessions" },
+  { path: "/docs/privacy", ...privacy, title: "Identity and privacy" },
+  { path: "/docs/account", ...account, title: "Passkeys and recovery" },
+  { path: "/docs/self-hosting", ...selfHosting, title: "Self-hosting" },
 ];
 export const policies = [
-  { path: "/privacy", source: privacyPolicy, title: "Privacy policy" },
-  { path: "/terms", source: terms, title: "Terms of use" },
-  { path: "/guidelines", source: guidelines, title: "Acceptable use" },
+  { path: "/privacy", ...privacyPolicy, title: "Privacy policy" },
+  { path: "/terms", ...terms, title: "Terms of use" },
+  { path: "/guidelines", ...guidelines, title: "Acceptable use" },
 ];
-const punctuation = /[^a-z0-9]+/gu;
-const heading = /<h2>(?<label>[^<]+)<\/h2>/gu;
-function render(source: string) {
-  return marked
-    .parse(source, { async: false })
-    .replaceAll("<pre>", '<pre tabindex="0">')
-    .replace(heading, (_, label: string) => {
-      const id = label.toLowerCase().replace(punctuation, "-");
-      return `<h2 id="${id}"><a href="#${id}">${label}</a></h2>`;
-    });
-}
-
 export const guides = new Hono<App>();
 guides.on(
   "GET",
@@ -59,14 +46,14 @@ guides.on(
         html`<a href="${item.path}" aria-current="${item === page ? "page" : "false"}"><svg aria-hidden="true"><use href="/icons.svg#${item.path.split("/")[2] ?? "book"}"></use></svg>${item.title}</a>`
     );
     const body = policy
-      ? html`<main class="book policy"><article>${raw(render(page.source))}<footer>Effective December 23, 2026</footer></article></main>`
+      ? html`<main class="book policy"><article>${raw(page.markup)}<footer>Effective December 23, 2026</footer></article></main>`
       : html`<main class="book">
       <nav aria-label="Documentation">
         <button type="button" hidden id="guide-menu" aria-controls="guide-links" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#menu"></use></svg>Guides</button>
         <div id="guide-links">${links}</div>
       </nav>
       <article>
-        ${raw(render(page.source))}
+        ${raw(page.markup)}
         <footer class="guide-tools"><a href="${page.path}.md" type="text/markdown">Markdown</a><button type="button" id="copy-guide" hidden><svg aria-hidden="true"><use href="/icons.svg#copy"></use></svg><span>Copy as Markdown</span></button></footer>
       </article>
     </main>`;

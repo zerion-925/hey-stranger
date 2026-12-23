@@ -43,10 +43,10 @@ function sourceFor(page: (typeof publicPages)[number], issuer: string) {
   if (page.path !== "/") {
     return page.source;
   }
-  const steps = quickstart(issuer).map(({ title, code }) =>
-    [`## ${title}`, "", "```", code, "```"].join("\n")
+  const examples = quickstart(issuer).map(({ label, lang, code }) =>
+    [`## ${label}`, "", "```".concat(lang), code, "```"].join("\n")
   );
-  return [page.source, ...steps].join("\n\n");
+  return [page.source, ...examples].join("\n\n");
 }
 function prefersMarkdown(accept: string) {
   const types = parseAccept(accept.toLowerCase());

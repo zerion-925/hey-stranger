@@ -29,7 +29,10 @@ test("read the guides without scripts or a session", async ({
   await page.getByRole("link", { exact: true, name: "React" }).first().click();
   await page.waitForLoadState("load");
   await expect(page.locator("main")).toHaveCSS("display", "grid");
-  await expect(page.locator("pre")).toContainText("useStranger");
+  await expect(page.locator("pre.shiki")).toContainText("useStranger");
+  await expect(
+    page.locator("pre.shiki code span[style]").first()
+  ).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(360);

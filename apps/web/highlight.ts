@@ -1,0 +1,59 @@
+import { readFile } from "node:fs/promises";
+import { Marked } from "marked";
+import { createHighlighter } from "shiki";
+import type { Plugin } from "vite";
+import { quickstart } from "./src/site";
+
+const heading = /<h2>(?<label>[^<]+)<\/h2>/gu;
+const punctuation = /[^a-z0-9]+/gu;
+const theme = "github-dark";
+const shiki = createHighlighter({
+  langs: ["html", "js", "ts", "tsx", "sh"],
+  themes: [theme, "github-light"],
+});
+
+// Only compiled markup and token colors ship to the Worker or browser.
+export const highlight: Plugin = {
+  enforce: "pre",
+  async load(id) {
+    if (id.endsWith(".md?guide")) {
+      const source = await readFile(id.slice(0, -"?guide".length), "utf8");
+      const highlighter = await shiki;
+      const markdown = new Marked({
+        renderer: {
+          code({ text, lang }) {
+            return highlighter.codeToHtml(text, {
+              lang: lang || "text",
+              themes: { dark: theme, light: "github-light" },
+            });
+          },
+        },
+      });
+      const markup = markdown
+        .parse(source, { async: false })
+        .replace(heading, (_, label: string) => {
+          const slug = label.toLowerCase().replace(punctuation, "-");
+          return `<h2 id="${slug}"><a href="#${slug}">${label}</a></h2>`;
+        });
+      return `export default ${JSON.stringify({ markup, source })}`;
+    }
+    if (id.endsWith("/site.ts?examples")) {
+      const highlighter = await shiki;
+      const examples = quickstart("https://issuer.example").map(
+        ({ name, label, code, lang }) => {
+          const tokens = highlighter
+            .codeToTokensBase(code, { lang, theme })
+            .flat()
+            .map(({ offset, color }, i, all) => ({
+              color,
+              content: code.slice(offset, all[i + 1]?.offset),
+              offset,
+            }));
+          return { label, name, tokens };
+        }
+      );
+      return `export default ${JSON.stringify(examples)}`;
+    }
+  },
+  name: "highlight-examples",
+};
