@@ -42,21 +42,26 @@ function Authorize() {
   );
   if (error) {
     return (
-      <p role="alert">
-        Invalid or expired request. Return to the app to start again.
-      </p>
+      <div className="controls grid gap-3">
+        <h1>Can’t sign in</h1>
+        <p role="alert">Return to the app and start sign-in again.</p>
+      </div>
     );
   }
   return (
     <div className="controls grid gap-4">
       {consent === undefined ? (
-        <Access onReady={submit} />
+        <>
+          <h1 className="auth-title">Sign in</h1>
+          <Access onReady={submit} />
+        </>
       ) : (
         <>
-          <h2 className="text-2xl">
-            Connect to <bdi className="break-all">{consent.origin}</bdi>?
-          </h2>
-          <p>This app will receive a stable ID unique to this origin.</p>
+          <h1>Allow sign-in?</h1>
+          <p>
+            <bdi className="text-foreground font-bold">{consent.origin}</bdi>{" "}
+            will receive an ID that only this app uses.
+          </p>
           {!!consent.name && (
             <label>
               <input

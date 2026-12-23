@@ -42,7 +42,7 @@ test("follow the homepage guide to server verification", async ({ page }) => {
   await page.getByRole("link", { name: "Verify the identity token" }).click();
   await expect(page.locator("article")).toContainText("createStrangerVerifier");
   await page
-    .getByRole("link", { exact: false, name: "Sign in" })
+    .getByRole("link", { exact: false, name: "hey stranger" })
     .first()
     .click();
   await expect(
@@ -80,7 +80,13 @@ test("each indexed page serves the same Markdown by URL and content negotiation"
       items.map((item) => `${item.getAttribute("href")}.md`)
     );
   expect(links.shift()).toBe("/skill.md");
-  expect(links).toEqual(["/index.md", ...guides]);
+  expect(links).toEqual([
+    "/index.md",
+    ...guides,
+    "/privacy.md",
+    "/terms.md",
+    "/guidelines.md",
+  ]);
   await Promise.all(
     links.map(async (url) => {
       const path = url === "/index.md" ? "/" : url.slice(0, -3);
@@ -177,4 +183,38 @@ test("discovery serves the reviewed skill and public API from this deployment", 
     "/session/check",
     "/token",
   ]);
+});
+
+test("mobile guides and policies share the homepage header and theme", async ({
+  page,
+}) => {
+  await page.setViewportSize({ height: 740, width: 360 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Use dark theme" }).click();
+  const header = await page.locator("header").innerHTML();
+  await page.getByText("Docs", { exact: true }).click();
+  await page.getByRole("button", { name: "Guides" }).click();
+  await page
+    .getByRole("navigation", { name: "Documentation" })
+    .getByRole("link", { name: "React" })
+    .click();
+  await expect(
+    page.getByRole("heading", { exact: true, name: "React" })
+  ).toBeVisible();
+  expect(await page.locator("header").innerHTML()).toBe(header);
+  async function checkPolicy(title: string) {
+    await page
+      .getByRole("navigation", { name: "Policies" })
+      .getByText(title, { exact: true })
+      .click();
+    await expect(page.locator("article h1")).toContainText(title);
+    await expect(
+      page.getByRole("button", { name: "Use light theme" })
+    ).toBeVisible();
+    expect(await page.locator("header").innerHTML()).toBe(header);
+  }
+  await checkPolicy("Privacy");
+  await checkPolicy("Terms");
+  await checkPolicy("Acceptable use");
 });

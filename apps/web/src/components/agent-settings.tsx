@@ -55,8 +55,7 @@ export function AgentSettings({
       <details>
         <summary>Manage key</summary>
         <p className="my-2 text-sm">
-          Prepare a new key in your agent. Enter its single-use replacement code
-          here. Never paste a private key.
+          Enter the one-time code from your agent. Never paste a private key.
         </p>
         <form
           className="grid gap-2"
@@ -72,6 +71,7 @@ export function AgentSettings({
             autoComplete="off"
             className="min-w-0 border p-2"
             name="code"
+            placeholder="Replacement code"
             required
             type="password"
           />
@@ -89,7 +89,7 @@ export function AgentSettings({
       </details>
       {agent.disabled === 0 && (
         <>
-          <h4 className="font-bold">Act on my behalf</h4>
+          <h3 className="font-bold">Act on my behalf</h3>
           {grants.map((grant) => (
             <div className="grid gap-1" key={grant.origin}>
               <bdi>{grant.origin}</bdi>
@@ -119,8 +119,7 @@ export function AgentSettings({
               }}
             >
               <p className="text-sm">
-                The selected app will see your ID and the agent’s ID together.
-                The app decides which actions the agent may take.
+                The app sees both IDs and decides what the agent can do.
               </p>
               <label>
                 Connected app

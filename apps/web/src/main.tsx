@@ -18,19 +18,19 @@ if (root) {
       <RouterProvider router={router} />
     </StrictMode>
   );
-} else {
-  const theme = document.querySelector<HTMLButtonElement>("#theme");
-  if (theme) {
-    theme.hidden = false;
-    theme.onclick = () =>
-      window.setTheme(
-        document.documentElement.classList.contains("dark") ? "light" : "dark"
-      );
-  }
+}
+const theme = document.querySelector<HTMLButtonElement>("#theme");
+if (theme) {
+  theme.hidden = false;
+  theme.onclick = () =>
+    window.setTheme(
+      document.documentElement.classList.contains("dark") ? "light" : "dark"
+    );
 }
 
 const copy = document.querySelector<HTMLButtonElement>("#copy-guide");
-if (copy && navigator.clipboard) {
+const copyText = copy?.querySelector("span");
+if (copy && copyText && navigator.clipboard) {
   copy.hidden = false;
   copy.setAttribute("aria-live", "polite");
   copy.onclick = async () => {
@@ -46,13 +46,23 @@ if (copy && navigator.clipboard) {
         throw new Error("Markdown unavailable");
       }
       await navigator.clipboard.writeText(await response.text());
-      copy.textContent = "Copied";
+      copyText.textContent = "Copied";
     } catch {
-      copy.textContent = "Use the Markdown link";
+      copyText.textContent = "Use the Markdown link";
     }
     setTimeout(() => {
-      copy.textContent = "Copy as Markdown";
+      copyText.textContent = "Copy as Markdown";
       copy.disabled = false;
     }, 2000);
   };
+}
+
+const menu = document.querySelector<HTMLButtonElement>("#guide-menu");
+if (menu) {
+  menu.hidden = false;
+  menu.onclick = () =>
+    menu.setAttribute(
+      "aria-expanded",
+      String(menu.getAttribute("aria-expanded") !== "true")
+    );
 }

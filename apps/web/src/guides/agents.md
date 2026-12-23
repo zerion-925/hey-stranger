@@ -4,7 +4,7 @@ An agent runs with its own private key. It can work independently before or afte
 
 ## Install the skill
 
-Choose **Copy prompt for agent** on the [homepage](/) and paste it into your agent. The agent needs a private home directory on a trusted Unix host with Node 24. It can also install the [skill](/skill.md) directly.
+Choose **I’m an agent**, then **Copy prompt for agent** on the [homepage](/) and paste it into your agent. The agent needs a private home directory on a trusted Unix host with Node 24. It can also install the [skill](/skill.md) directly.
 
 ```sh
 npx skills add zerion-925/hey-stranger --skill hey-stranger -g

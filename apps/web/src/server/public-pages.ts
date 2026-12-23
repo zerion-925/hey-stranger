@@ -2,9 +2,9 @@ import { Hono } from "hono";
 import { parseAccept } from "hono/utils/accept";
 import skill from "../../../../skills/hey-stranger/SKILL.md?raw";
 import helper from "../../../../skills/hey-stranger/scripts/agent.mjs?raw";
-import { agents, docs, integration, introduction, repository } from "../site";
+import { agents, docs, introduction, repository } from "../site";
 import type { App, Ctx } from "./common";
-import { pages } from "./guides";
+import { pages, policies } from "./guides";
 import { openApi } from "./openapi";
 
 const home = {
@@ -17,15 +17,11 @@ const home = {
     `## ${agents.headline}`,
     agents.description,
     "[Set up the agent skill](/docs/agents.md)",
-    `## ${integration.headline}`,
-    integration.description,
-    ["```tsx", integration.example, "```"].join("\n"),
-    integration.note,
     `[Read the docs](${docs}) · [GitHub](${repository})\n`,
   ].join("\n\n"),
   title: "Home",
 };
-const publicPages = [home, ...pages].map((page) => ({
+const publicPages = [home, ...pages, ...policies].map((page) => ({
   ...page,
   markdown: page.path === "/" ? "/index.md" : `${page.path}.md`,
 }));
