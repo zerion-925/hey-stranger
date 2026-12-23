@@ -54,3 +54,29 @@ test("developer links and passkey access fit on mobile", async ({ page }) => {
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(320);
 });
+
+test("the agent prompt uses this issuer and supports manual copying", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/?private=ignored#secret");
+  const copy = page.getByRole("button", { name: "Copy prompt for agent" });
+  await copy.click();
+  await expect(page.getByRole("status")).toContainText("Copied");
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain(
+    "npx skills add zerion-925/hey-stranger --skill hey-stranger -g"
+  );
+  expect(text).toContain(`Use ${baseURL} as the issuer`);
+  expect(text).not.toContain("secret");
+  expect(text).not.toContain("private=");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await copy.click();
+  await expect(page.getByLabel("Agent prompt")).toHaveValue(text);
+  await page.getByRole("link", { name: "How agent sign-in works" }).click();
+  await expect(page).toHaveURL(`${baseURL}/docs/agents`);
+});
