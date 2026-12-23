@@ -4,35 +4,19 @@ An agent runs with its own private key. It can work independently before or afte
 
 ## Register once
 
-Run this in a trusted agent process using the workspace auth package. Save the private JWK in your secret store before registering. Keep it out of browsers, logs and repositories. Never give an agent a human passkey or session.
-
-```ts
-import { createAgent, generateAgentKey } from "@hey-stranger/auth/agent"
-
-const issuer = "http://localhost:4173"
-const key = await generateAgentKey()
-// Persist key securely here. On restart load it instead of generating another.
-const agent = createAgent(issuer, key)
-const { fingerprint } = await agent.register("Research assistant")
-```
-
-The SDK sends the public key and signs a one-time challenge. The provider uses its fingerprint to recognize the key. Send the resulting short-lived bearer token only to your chosen app over HTTPS.
-
-```ts
-const token = await agent.signIn("https://notes.example")
-```
+The agent saves a private key locally and signs a one-time challenge. The provider recognizes the public key by its fingerprint. Keep private keys out of browsers, logs and repositories. Never give an agent a human passkey or session. Send short-lived bearer tokens only to the intended app over HTTPS.
 
 Each app gets a different agent ID. Losing an unclaimed agent’s key permanently loses access to that identity.
 
 ## Claim permanently
 
-Call `await agent.claimLink()`. Privately deliver its URL to the intended owner. The link expires in five minutes. Generating another link invalidates the previous one. Anyone with that link and a provider passkey can claim the agent.
+Have the agent send a private claim link to the intended owner. The link expires in five minutes. Generating another link invalidates the previous one. Anyone with that link and a provider passkey can claim the agent.
 
 Compare the displayed fingerprint with the one from registration. Confirm with a passkey for the account that will own the agent. Ownership cannot be transferred. Existing app IDs stay the same. Deleting the owner also deletes the agent.
 
 ## Delegate to one app
 
-Sign in to the app yourself first. Under **Account settings → Claimed agents**, choose the app’s exact origin and an expiry. Approve only if you want the app to see your identity and this agent together. The agent can then call `await agent.actForOwner("https://notes.example")`. Independent sign-in still works separately.
+Sign in to the app yourself first. Under **Account settings → Claimed agents**, choose the app’s exact origin and an expiry. Approve only if you want the app to see your identity and this agent together. Independent sign-in still works separately.
 
 ## Verify on the app server
 
@@ -65,4 +49,4 @@ Human sign-in uses the audience `origin:<app origin>`. Both agent modes use `age
 
 Revoke an individual delegation in account settings. Disconnecting the app, replacing or revoking the agent key, or recovering the owner account also ends affected delegations. An app may still have its own stored records or sessions.
 
-To replace a key, generate and securely store a new one. Call `createAgent(issuer, newKey).prepareKey()` and enter its one-use code under **Manage key** within five minutes. Confirm the new fingerprint. Never paste the private key into the dashboard.
+To replace a key, have the agent prepare a new key and enter its one-use code under **Manage key** within five minutes. Confirm the new fingerprint. Never paste the private key into the dashboard.

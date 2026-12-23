@@ -4,7 +4,6 @@ import {
   exchangeCode,
   parseCallback,
 } from "@hey-stranger/auth";
-import { createAgent, generateAgentKey } from "@hey-stranger/auth/agent";
 import {
   createAgentVerifier,
   createDelegationVerifier,
@@ -12,6 +11,10 @@ import {
 } from "@hey-stranger/auth/server";
 import { expect, test } from "@playwright/test";
 import { decodeJwt, importJWK, SignJWT } from "jose";
+import {
+  createAgent,
+  generateAgentKey,
+} from "../../../skills/hey-stranger/scripts/agent.mjs";
 
 const appOrigin = "https://notes.example";
 const other = "https://other.example";
@@ -19,7 +22,7 @@ test("agent identity stays private per origin and requires an opted-in verifier"
   baseURL,
 }) => {
   const issuer = baseURL ?? "";
-  const key = await generateAgentKey();
+  const key = generateAgentKey();
   const agent = createAgent(issuer, key);
   await expect(agent.signIn(appOrigin)).rejects.toThrow();
   const { fingerprint } = await agent.register("Notebook");
@@ -46,7 +49,7 @@ test("one signed challenge cannot be replayed or used at another issuer", async 
   request,
 }) => {
   const issuer = baseURL ?? "";
-  const key = await generateAgentKey();
+  const key = generateAgentKey();
   await createAgent(issuer, key).register("Signed requests");
   const { kty, x, y, crv } = key;
   const { nonce } = await (
@@ -69,9 +72,7 @@ test("one signed challenge cannot be replayed or used at another issuer", async 
   expect(await send(await sign(other).sign(privateKey))).toBe(400);
   expect(
     await send(
-      await sign(issuer).sign(
-        await importJWK(await generateAgentKey(), "ES256")
-      )
+      await sign(issuer).sign(await importJWK(generateAgentKey(), "ES256"))
     )
   ).toBe(400);
   const signed = await sign(issuer).sign(privateKey);
@@ -85,7 +86,7 @@ test("claiming needs a passkey, preserves IDs and never allows a transfer", asyn
   page,
 }) => {
   const issuer = baseURL ?? "";
-  const agent = createAgent(issuer, await generateAgentKey());
+  const agent = createAgent(issuer, generateAgentKey());
   const verify = createAgentVerifier({ appOrigin, issuer });
   await agent.register("Private agent");
   const token = await agent.signIn(appOrigin);
@@ -126,7 +127,7 @@ test("claiming needs a passkey, preserves IDs and never allows a transfer", asyn
   await expect(page.getByText("Key revoked")).toBeVisible();
   await expect(agent.signIn(appOrigin)).rejects.toThrow();
   await expect(verify(token)).rejects.toThrow();
-  const replacement = createAgent(issuer, await generateAgentKey());
+  const replacement = createAgent(issuer, generateAgentKey());
   const { code, fingerprint } = await replacement.prepareKey();
   await page.getByLabel("Replacement code").fill(code);
   await page.getByText("Replace key").click();
@@ -148,7 +149,7 @@ test("delegation requires separate approval for a connected app and ends on revo
 }) => {
   const issuer = baseURL ?? "";
   const config = { appOrigin, issuer };
-  const agent = createAgent(issuer, await generateAgentKey());
+  const agent = createAgent(issuer, generateAgentKey());
   await agent.register("Research");
   const independent = await agent.signIn(appOrigin);
   const verifyAgent = createAgentVerifier(config);

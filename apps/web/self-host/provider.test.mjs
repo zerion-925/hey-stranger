@@ -2,8 +2,11 @@ import { strict as assert } from "node:assert/strict";
 import { createHash, generateKeyPairSync } from "node:crypto";
 import { test } from "node:test";
 import { createPkceBundle } from "@hey-stranger/auth";
-import { createAgent, generateAgentKey } from "@hey-stranger/auth/agent";
 import { decodeJwt } from "jose";
+import {
+  createAgent,
+  generateAgentKey,
+} from "../../../skills/hey-stranger/scripts/agent.mjs";
 import app from "../dist/node/worker.js";
 import { openDatabase } from "./database.mjs";
 
@@ -114,7 +117,7 @@ test("approval is restricted to the owner and delegation expiry caps token expir
   t.mock.method(globalThis, "fetch", (input, init) =>
     app.request(input, init, env)
   );
-  const agent = createAgent(issuer, await generateAgentKey());
+  const agent = createAgent(issuer, generateAgentKey());
   const { fingerprint } = await agent.register("Test");
   DB.prepare("INSERT INTO accounts(id) VALUES('owner'),('other')").run();
   DB.prepare("UPDATE agents SET owner='owner'").run();
