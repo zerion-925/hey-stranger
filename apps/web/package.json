@@ -4,19 +4,22 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build && vite build --config vite.hosted.ts",
+    "build": "vite build && vite build --config vite.hosted.ts && vite build --config vite.node.ts",
     "cf-typegen": "wrangler types",
     "cf-typegen:check": "wrangler types --check",
     "dev": "vite --port 4173 --strictPort",
     "migrate": "wrangler d1 migrations apply DB --local",
     "preview": "vite preview",
+    "start": "node self-host/start.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:node": "node --test self-host/provider.test.mjs",
     "typecheck": "tsc"
   },
   "dependencies": {
     "@hey-stranger/auth": "workspace:*",
     "@hey-stranger/ui": "workspace:*",
+    "@hono/node-server": "^2.1.13",
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.3",
     "@tanstack/react-router": "1.170.46",

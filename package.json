@@ -8,6 +8,7 @@
     "cf-typegen": "turbo cf-typegen",
     "cf-typegen:check": "turbo cf-typegen:check",
     "check": "ultracite check",
+    "check:packages": "sh scripts/check-packages.sh",
     "dev": "turbo dev",
     "fix": "ultracite fix",
     "knip": "knip",

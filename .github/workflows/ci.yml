@@ -29,3 +29,5 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @hey-stranger/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - run: pnpm --filter @hey-stranger/web test:node
+      - run: SELF_HOST=1 pnpm test:e2e
