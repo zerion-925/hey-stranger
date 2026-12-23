@@ -1,4 +1,12 @@
-import { createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
+import {
+  createHash,
+  createPrivateKey,
+  generateKeyPairSync,
+  sign,
+} from "node:crypto";
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 
 export function generateAgentKey() {
   return generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({
@@ -79,4 +87,91 @@ export function createAgent(provider, key) {
       return result.id_token;
     },
   };
+}
+
+const profilePattern = /^[a-zA-Z0-9_-]{1,60}$/u;
+const claimPattern = /^[a-f0-9]{64}$/u;
+
+function checkPrivate(path, directory) {
+  const info = lstatSync(path);
+  if (
+    !(directory ? info.isDirectory() : info.isFile()) ||
+    info.uid !== process.getuid() ||
+    // biome-ignore lint/suspicious/noBitwiseOperators: reject group and other permission bits
+    (info.mode & 0o077) !== 0
+  ) {
+    throw new Error("Check credential permissions");
+  }
+}
+
+function credentials(issuer, profile, create) {
+  const dir = join(homedir(), ".hey-stranger");
+  if (create) {
+    mkdirSync(dir, { mode: 0o700, recursive: true });
+  }
+  checkPrivate(dir, true);
+  const prefix = createHash("sha256").update(issuer).digest("hex");
+  const path = join(dir, `${prefix}-${profile}.json`);
+  if (create) {
+    const key = generateAgentKey();
+    writeFileSync(path, JSON.stringify(key), { flag: "wx", mode: 0o600 });
+    return key;
+  }
+  checkPrivate(path, false);
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+async function run([command, provider, profile, app, ...rest]) {
+  const token = command === "sign-in" || command === "delegate";
+  if (
+    !(provider && profile && profilePattern.test(profile)) ||
+    rest.length ||
+    (token ? !app || process.stdout.isTTY : app !== undefined)
+  ) {
+    throw new Error("Invalid arguments or unsafe output");
+  }
+  const issuer = origin(provider);
+  const key = credentials(
+    issuer,
+    profile,
+    command === "init" || command === "prepare-key"
+  );
+  const agent = createAgent(issuer, key);
+  switch (command) {
+    case "init":
+      return (await agent.register(profile)).fingerprint;
+    case "claim": {
+      const { url, fingerprint } = await agent.claimLink();
+      const prefix = `${issuer}/claim#`;
+      if (
+        !(url.startsWith(prefix) && claimPattern.test(url.slice(prefix.length)))
+      ) {
+        throw new Error("Invalid claim link");
+      }
+      return JSON.stringify({ fingerprint, url });
+    }
+    case "prepare-key": {
+      const { code, fingerprint } = await agent.prepareKey();
+      return JSON.stringify({ code, fingerprint });
+    }
+    case "sign-in":
+      return agent.signIn(app);
+    case "delegate":
+      return agent.actForOwner(app);
+    default:
+      throw new Error("Unknown command");
+  }
+}
+
+if (import.meta.main) {
+  try {
+    process.stdout.write(`${await run(process.argv.slice(2))}\n`);
+  } catch (error) {
+    const message =
+      error.code === "EEXIST"
+        ? "Profile already exists. Reuse it."
+        : "Check the command, profile, credential permissions and provider approval. Pipe tokens to a trusted app client.";
+    process.stderr.write(`Hey Stranger failed. ${message}\n`);
+    process.exitCode = 1;
+  }
 }
