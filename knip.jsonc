@@ -1,0 +1,5 @@
+{
+  "workspaces": {
+    "apps/web": { "entry": ["e2e/consumer.tsx"] }
+  }
+}

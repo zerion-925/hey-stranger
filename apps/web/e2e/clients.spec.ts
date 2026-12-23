@@ -1,0 +1,79 @@
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { expect, test } from "@playwright/test";
+import { build } from "vite";
+
+const hosted = `<body><p></p><button></button>
+<script src="http://localhost:4173/hey-stranger.js"></script>
+<script>
+const auth=window.HeyStranger
+function update(message){
+const {status,identity}=auth.getIdentity()
+document.querySelector('p').textContent=message||status
+const button=document.querySelector('button')
+button.textContent=identity?'Logout':'Login'
+button.onclick=identity?auth.signOut:()=>auth.signIn()
+}
+auth.subscribe(update)
+auth.ready.then(()=>update()).catch(e=>update(e.message))
+</script>`;
+async function react() {
+  const result = await build({
+    build: {
+      lib: { entry: "e2e/consumer.tsx", formats: ["iife"], name: "Example" },
+      write: false,
+    },
+    configFile: false,
+    define: { "process.env.NODE_ENV": '"production"' },
+    logLevel: "error",
+  });
+  const bundle = Array.isArray(result) ? result[0] : result;
+  if (!(bundle && "output" in bundle)) {
+    throw new Error("No React output");
+  }
+  return `<body><script>${bundle.output[0].code}</script>`;
+}
+for (const example of ["hosted", "react"]) {
+  test(`${example} handles denial, sign-in and local sign-out`, async ({
+    page,
+  }) => {
+    const client = await page.context().newCDPSession(page);
+    await client.send("WebAuthn.enable");
+    await client.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        automaticPresenceSimulation: true,
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        protocol: "ctap2",
+        transport: "internal",
+      },
+    });
+    const body = example === "hosted" ? hosted : await react();
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "text/html" });
+      res.end(body);
+    });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    try {
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        throw new Error("Missing test server address");
+      }
+      await page.goto(`http://127.0.0.1:${address.port}`);
+      await page.getByText("Login", { exact: true }).click({ timeout: 5000 });
+      await page.getByText("Create an account").click();
+      await page.getByText("I saved my codes").click();
+      await page.getByText("Deny").click();
+      await expect(page.getByText("Sign-in denied")).toBeVisible();
+      await page.getByText("Login", { exact: true }).click();
+      await page.getByText("Allow", { exact: true }).click();
+      await expect(page.getByText("active", { exact: true })).toBeVisible();
+      await page.getByText("Logout").click();
+      await expect(page.getByText("signed-out")).toBeVisible();
+    } finally {
+      server.close();
+    }
+  });
+}

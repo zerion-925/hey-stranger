@@ -1,0 +1,10 @@
+{
+  "extends": "@hey-stranger/config/typescript/base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "dist",
+    "rootDir": "src",
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["src"]
+}
