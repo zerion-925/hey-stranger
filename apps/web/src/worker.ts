@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { account } from "./server/account";
+import { agents } from "./server/agents";
 import { authorization } from "./server/authorization";
 import { type App, reject } from "./server/common";
 import { guides } from "./server/guides";
@@ -27,6 +28,8 @@ app.use("/api/*", async (c, next) => {
   }
   await next();
 });
+app.route("/agent", agents);
+app.all("/agent/*", (c) => c.notFound());
 app.route("/api", passkeys);
 app.route("/api", account);
 app.route("/", authorization);

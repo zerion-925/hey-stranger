@@ -23,6 +23,7 @@
       "/docs/*",
       "/hey-stranger-*",
       "/api/*",
+      "/agent/*",
       "/token",
       "/session/check",
       "/.well-known/*"

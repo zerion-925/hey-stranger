@@ -38,3 +38,22 @@ response.redirect("/")
 ```
 
 Handle errors by denying access. Set `authorizationCheck: "required"` in verifier options to check current approval on every verification. Provider logout and disconnect cannot end an app-owned cookie. There are no refresh tokens. Start sign-in again when needed.
+
+## Independent agents
+
+Use the server-side `@hey-stranger/auth/agent` entry point in the agent process. Generate a private key once and put it in your own secret store. Keep it out of the browser, logs and client applications. Only a public key and signed proofs go to the issuer.
+
+```ts
+import { createAgent, generateAgentKey } from "@hey-stranger/auth/agent"
+
+const key = await generateAgentKey()
+const agent = createAgent("https://id.example", key)
+await agent.register("Research assistant")
+const token = await agent.signIn("https://app.example")
+```
+
+Reopen the client with the saved key for later sign-ins. Send the short-lived bearer token only to the intended app over HTTPS. Losing an independent agent's key loses access to its identity.
+
+In the app backend, use `createAgentVerifier(config)` from `@hey-stranger/auth/server` to opt into agent requests. It checks the agent audience, signature, lifetime and live credential status and returns the app-specific `agentId`. The human verifier rejects agent tokens. Apps decide what the identity can do.
+
+This development build prefixes human subjects with `human:` and agent subjects with `agent:`. A human audience is `origin:<app origin>`. An agent audience is `agent:origin:<app origin>`, keeping older human verifiers from accepting agent tokens.

@@ -1,14 +1,14 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { type Config, config } from "./protocol.js";
 
-export function createStrangerVerifier(
-  options: Config & { authorizationCheck?: "offline" | "required" }
-) {
-  const { issuer, audience, appOrigin } = config(options);
+type Options = Config & { authorizationCheck?: "offline" | "required" };
+function verifier(options: Options, agent: boolean) {
+  const { issuer, audience: target, appOrigin } = config(options);
+  const audience = agent ? `agent:${target}` : target;
   const keys = createRemoteJWKSet(new URL("/.well-known/jwks.json", issuer), {
     timeoutDuration: 5000,
   });
-  const mode = options.authorizationCheck ?? "offline";
+  const mode = agent ? "required" : (options.authorizationCheck ?? "offline");
   if (mode !== "offline" && mode !== "required") {
     throw new Error("Unknown verification mode");
   }
@@ -22,7 +22,8 @@ export function createStrangerVerifier(
     if (
       payload.aud !== audience ||
       typeof payload.sub !== "string" ||
-      !payload.sub ||
+      !(agent ? agentSubject : humanSubject).test(payload.sub) ||
+      payload.act !== undefined ||
       typeof payload.jti !== "string" ||
       !payload.jti ||
       typeof payload.iat !== "number" ||
@@ -52,8 +53,26 @@ export function createStrangerVerifier(
     return {
       claims: payload,
       expiresAt: payload.exp,
+      id: payload.sub,
       issuer,
-      userId: payload.sub,
     };
+  };
+}
+
+const humanSubject = /^human:[A-Za-z0-9_-]+$/u;
+const agentSubject = /^agent:[A-Za-z0-9_-]+$/u;
+
+export function createStrangerVerifier(options: Options) {
+  const verify = verifier(options, false);
+  return async (token: string) => {
+    const { id, ...identity } = await verify(token);
+    return { ...identity, userId: id };
+  };
+}
+export function createAgentVerifier(options: Config) {
+  const verify = verifier(options, true);
+  return async (token: string) => {
+    const { id, ...identity } = await verify(token);
+    return { ...identity, agentId: id };
   };
 }

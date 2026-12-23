@@ -45,7 +45,8 @@ export function createStranger(issuer: string) {
       if (
         claims.iss !== issuer ||
         claims.aud !== client.audience ||
-        !claims.sub ||
+        !claims.sub?.startsWith("human:") ||
+        claims.act !== undefined ||
         !claims.exp ||
         claims.exp <= Date.now() / 1000
       ) {
