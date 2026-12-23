@@ -14,7 +14,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/web/src/routes/**/*.tsx"],
+      "includes": ["apps/web/src/**/*.tsx"],
       "linter": { "rules": { "performance": { "noJsxPropsBind": "off" } } }
     },
     {

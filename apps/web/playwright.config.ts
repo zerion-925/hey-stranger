@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: "./e2e",
   use: { baseURL: "http://localhost:4173", trace: "on-first-retry" },
   webServer: {
-    command: "pnpm build && pnpm preview --host 127.0.0.1",
+    command: "pnpm migrate && pnpm build && pnpm preview --host 127.0.0.1",
     reuseExistingServer: !process.env.CI,
     url: "http://localhost:4173",
   },

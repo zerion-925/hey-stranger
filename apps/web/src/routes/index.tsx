@@ -3,6 +3,7 @@ import { Card } from "@hey-stranger/ui/components/card";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
+import { Access } from "../components/access";
 import { SignalArt } from "../components/signal-art";
 
 function Home() {
@@ -31,10 +32,8 @@ function Home() {
               </>
             )}
           </div>
-          <Button
-            className="press"
-            onClick={() => setShowDetails(!showDetails)}
-          >
+          <Access />
+          <Button onClick={() => setShowDetails(!showDetails)} variant="ghost">
             {showDetails ? (
               <>
                 back <ArrowLeft aria-hidden="true" />

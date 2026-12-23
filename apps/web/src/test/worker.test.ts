@@ -8,6 +8,44 @@ it("reports worker health without any service bindings", async () => {
 });
 
 it("keeps unknown API paths out of the SPA fallback", async () => {
-  const response = await app.request("/api/items");
+  const response = await app.request(
+    "https://example.org/api/items",
+    {},
+    { ISSUER: "https://example.org" }
+  );
   expect(response.status).toBe(404);
 });
+
+it("rejects cross-origin authentication", async () => {
+  const response = await app.request(
+    "https://example.org/api/options",
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Origin: "https://other.example",
+      },
+      method: "POST",
+    },
+    { ISSUER: "https://example.org" }
+  );
+  expect(response.status).toBe(400);
+});
+
+it.each(["null", "{", JSON.stringify({ purpose: "login", response: {} })])(
+  "rejects malformed passkey payload %s",
+  async (body) => {
+    const response = await app.request(
+      "https://example.org/api/finish",
+      {
+        body,
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://example.org",
+        },
+        method: "POST",
+      },
+      { ISSUER: "https://example.org" }
+    );
+    expect(response.status).toBe(400);
+  }
+);
