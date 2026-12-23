@@ -7,6 +7,7 @@ CREATE TABLE connections(
 );
 CREATE TABLE codes(
  hash TEXT PRIMARY KEY NOT NULL,
+ grant_id TEXT NOT NULL,
  session TEXT NOT NULL REFERENCES sessions ON DELETE CASCADE,
  subject TEXT NOT NULL REFERENCES connections(subject) ON DELETE CASCADE,
  redirect TEXT NOT NULL,

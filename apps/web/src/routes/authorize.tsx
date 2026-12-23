@@ -8,26 +8,31 @@ function Authorize() {
   const [origin, setOrigin] = useState("");
   const [error, setError] = useState(false);
   const started = useRef(false);
-  const submit = useCallback(async (decision?: "allow" | "deny") => {
-    if (!decision && started.current) {
-      return;
-    }
-    started.current = true;
-    try {
-      const request = Object.fromEntries(new URLSearchParams(location.search));
-      const result = await api<{ origin: string; redirect?: string }>(
-        "authorize",
-        { ...request, decision }
-      );
-      if (result.redirect) {
-        location.replace(result.redirect);
-      } else {
-        setOrigin(result.origin);
+  const [request] = useState(() =>
+    Object.fromEntries(new URLSearchParams(location.search))
+  );
+  const submit = useCallback(
+    async (decision?: "allow" | "deny") => {
+      if (!decision && started.current) {
+        return;
       }
-    } catch {
-      setError(true);
-    }
-  }, []);
+      started.current = true;
+      try {
+        const result = await api<{ origin: string; redirect?: string }>(
+          "authorize",
+          { ...request, decision }
+        );
+        if (result.redirect) {
+          location.replace(result.redirect);
+        } else {
+          setOrigin(result.origin);
+        }
+      } catch {
+        setError(true);
+      }
+    },
+    [request]
+  );
   if (error) {
     return (
       <p role="alert">

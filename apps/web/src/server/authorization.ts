@@ -112,13 +112,13 @@ authorization.post("/api/authorize", async (c) => {
       s.id
     ).run();
   }
-  const subject = await sql(
+  const grant = await sql(
     c,
-    "SELECT subject FROM connections WHERE account=? AND origin=? AND grant_id IS NOT NULL",
+    "SELECT subject,grant_id FROM connections WHERE account=? AND origin=? AND grant_id IS NOT NULL",
     s.account,
     origin
-  ).first<string>("subject");
-  if (!subject) {
+  ).first<Code>();
+  if (!grant) {
     return c.json({ origin });
   }
   const code = secret();
@@ -126,10 +126,11 @@ authorization.post("/api/authorize", async (c) => {
     sql(c, "DELETE FROM codes WHERE expires<=?", now()),
     sql(
       c,
-      "INSERT INTO codes VALUES(?,?,?,?,?,?)",
+      "INSERT INTO codes VALUES(?,?,?,?,?,?,?)",
       await hash(code),
+      grant.grant_id,
       s.id,
-      subject,
+      grant.subject,
       redirect,
       challenge,
       now() + 120
@@ -162,12 +163,12 @@ async function exchange(c: Ctx) {
   );
   const consumed = await sql(
     c,
-    "DELETE FROM codes WHERE hash=? AND redirect=? AND challenge=? AND expires>? RETURNING subject,session",
+    "DELETE FROM codes WHERE hash=? AND redirect=? AND challenge=? AND expires>? RETURNING subject,session,grant_id",
     await hash(body.code),
     redirect,
     challenge,
     now()
-  ).first<{ subject: string; session: string }>();
+  ).first<{ subject: string; session: string; grant_id: string }>();
   if (!consumed) {
     return reject();
   }
@@ -179,7 +180,7 @@ async function exchange(c: Ctx) {
     consumed.session,
     now()
   ).first<Code>();
-  if (!connection) {
+  if (!connection || connection.grant_id !== consumed.grant_id) {
     return reject();
   }
   const { current, kid } = await signingKeys(c);
