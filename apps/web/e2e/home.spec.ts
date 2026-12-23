@@ -61,6 +61,13 @@ test("developer links and passkey access fit on mobile", async ({ page }) => {
     "href",
     "/docs"
   );
+  await expect(nav.locator("a svg:visible")).toHaveCount(3);
+  await expect(nav.locator("a")).toHaveText(["", "", ""], {
+    useInnerText: true,
+  });
+  await expect(nav.getByRole("link", { name: "Account" })).toBeInViewport({
+    ratio: 1,
+  });
   await expect(page.locator("h1")).toHaveText(
     "An identity provider that doesn’t need to know your identity."
   );
@@ -123,9 +130,7 @@ test("the homepage example signs in from a separate app origin", async ({
   await page.goto("/");
   const issuer = new URL(page.url()).origin;
   const steps = page.getByRole("region", { name: "Integration examples" });
-  await expect(
-    steps.getByRole("link", { name: "Hosted script" })
-  ).toHaveAttribute("href", "/hey-stranger.js");
+  await expect(steps.locator('a[href="/hey-stranger.js"]')).toHaveCount(0);
   await expect(steps.locator("details[open]")).toHaveCount(1);
   await expect(steps.locator("code span").first()).toBeVisible();
   await expect(steps.locator("code")).toHaveCount(3);

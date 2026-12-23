@@ -427,8 +427,6 @@ summary {
   }
   .bar-inner nav {
     gap: 0;
-    margin-right: -0.625rem;
-    font-size: 0.875rem;
   }
   .bar-inner nav a {
     justify-content: center;
@@ -480,9 +478,6 @@ summary {
   }
   #theme {
     width: 38px;
-  }
-  .bar-inner nav a:first-child svg {
-    display: none;
   }
   .site-footer nav,
   .integrations {
