@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 test("read the guides without scripts or a session", async ({
@@ -78,6 +79,7 @@ test("each indexed page serves the same Markdown by URL and content negotiation"
     .evaluateAll((items) =>
       items.map((item) => `${item.getAttribute("href")}.md`)
     );
+  expect(links.shift()).toBe("/skill.md");
   expect(links).toEqual(["/index.md", ...guides]);
   await Promise.all(
     links.map(async (url) => {
@@ -125,4 +127,54 @@ test("each indexed page serves the same Markdown by URL and content negotiation"
       expect((await request.get(path)).status()).toBe(404);
     })
   );
+});
+
+test("discovery serves the reviewed skill and public API from this deployment", async ({
+  baseURL,
+  request,
+}) => {
+  const root = "/.well-known/skills";
+  const index = await (await request.get(`${root}/index.json`)).json();
+  expect(await (await request.get(`${root}/`)).json()).toEqual(index);
+  expect(index.skills).toMatchObject([
+    { files: ["SKILL.md", "scripts/agent.mjs"], name: "hey-stranger" },
+  ]);
+  await Promise.all(
+    ["SKILL.md", "scripts/agent.mjs"].map(async (file) => {
+      const expected = readFileSync(
+        `../../skills/hey-stranger/${file}`,
+        "utf8"
+      );
+      const direct = await request.get(
+        file === "SKILL.md" ? "/skill.md" : `/${file}`
+      );
+      expect(await direct.text()).toBe(expected);
+      expect(direct.headers()["content-type"]).toContain(
+        file === "SKILL.md" ? "text/markdown" : "text/javascript"
+      );
+      expect(
+        await (await request.get(`${root}/hey-stranger/${file}`)).text()
+      ).toBe(expected);
+      if (file === "SKILL.md") {
+        expect(await (await request.get("/llms-full.txt")).text()).toContain(
+          expected
+        );
+      }
+    })
+  );
+  expect(
+    (await request.get(`${root}/hey-stranger/private.json`)).status()
+  ).toBe(404);
+  const spec = await (await request.get("/openapi.json")).json();
+  expect(spec.servers).toEqual([{ url: baseURL }]);
+  expect(spec.paths["/agent/prove"].post.description).toContain(
+    `${baseURL}/agent/prove`
+  );
+  expect(Object.keys(spec.paths).sort()).toEqual([
+    "/.well-known/jwks.json",
+    "/agent/challenge",
+    "/agent/prove",
+    "/session/check",
+    "/token",
+  ]);
 });
