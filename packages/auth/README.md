@@ -65,3 +65,7 @@ Call `await agent.claimLink()` to get a one-use URL and key fingerprint. Deliver
 Compare the fingerprint before confirming with a passkey. That account permanently owns the agent. Claiming does not grant access to the owner's data. Deleting the owner deletes the agent.
 
 To rotate a key, save a new private key in the agent's secret store. On a client created from that new key, call `prepareKey()` instead of registering. Enter the returned code within five minutes under **Account settings → Claimed agents → Manage key**. Check the fingerprint afterward. Revoking or replacing the key invalidates current agent sign-ins on the next online verification. The app-specific identity stays the same.
+
+## Act for an owner
+
+The owner must first connect the app, then explicitly approve a time-limited delegation to its exact origin in account settings. The agent can call `await agent.actForOwner(appOrigin)` with its own key. Use `createDelegationVerifier(config)` on the app backend. It checks live approval and returns both `userId` and `agentId`. Keep the two identities distinct. Apply your own access rules to the pair on every protected request. The human and independent-agent verifiers both reject delegated tokens.

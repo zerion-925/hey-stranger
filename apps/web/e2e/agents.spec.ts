@@ -1,6 +1,13 @@
+import {
+  createPkceBundle,
+  createSignInUrl,
+  exchangeCode,
+  parseCallback,
+} from "@hey-stranger/auth";
 import { createAgent, generateAgentKey } from "@hey-stranger/auth/agent";
 import {
   createAgentVerifier,
+  createDelegationVerifier,
   createStrangerVerifier,
 } from "@hey-stranger/auth/server";
 import { expect, test } from "@playwright/test";
@@ -133,4 +140,79 @@ test("claiming needs a passkey, preserves IDs and never allows a transfer", asyn
   await page.waitForURL(`${issuer}/`);
   await expect(verify(next)).rejects.toThrow();
   await expect(replacement.signIn(appOrigin)).rejects.toThrow();
+});
+
+test("delegation requires separate approval for a connected app and ends on revocation", async ({
+  baseURL,
+  page,
+}) => {
+  const issuer = baseURL ?? "";
+  const config = { appOrigin, issuer };
+  const agent = createAgent(issuer, await generateAgentKey());
+  await agent.register("Research");
+  const independent = await agent.signIn(appOrigin);
+  const verifyAgent = createAgentVerifier(config);
+  const { agentId } = await verifyAgent(independent);
+  const client = await page.context().newCDPSession(page);
+  await client.send("WebAuthn.enable");
+  await client.send("WebAuthn.addVirtualAuthenticator", {
+    options: {
+      automaticPresenceSimulation: true,
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      protocol: "ctap2",
+      transport: "internal",
+    },
+  });
+  await page.goto("/");
+  await page.getByText("Create an account").click();
+  await page.getByText("I saved my codes").click();
+  await page.goto((await agent.claimLink()).url);
+  await page.getByText("Claim with a passkey").click();
+  await expect(
+    page.getByText("Connect an app first", { exact: false })
+  ).toBeVisible();
+  await expect(agent.actForOwner(appOrigin)).rejects.toThrow();
+  const bundle = await createPkceBundle();
+  await page.route(`${appOrigin}/auth/callback**`, (route) =>
+    route.fulfill({ body: "ok" })
+  );
+  await page.goto(createSignInUrl({ ...config, ...bundle }));
+  await page.getByRole("button", { exact: true, name: "Allow" }).click();
+  await page.waitForURL(`${appOrigin}/auth/callback**`);
+  const code = parseCallback(new URL(page.url()), bundle.state);
+  const human = await exchangeCode({
+    ...config,
+    code,
+    verifier: bundle.verifier,
+  });
+  const verifyHuman = createStrangerVerifier(config);
+  const { userId } = await verifyHuman(human);
+  const verify = createDelegationVerifier(config);
+  await expect(verify(independent)).rejects.toThrow();
+  await expect(verify(human)).rejects.toThrow();
+  await page.goto("/me");
+  await expect(agent.actForOwner(appOrigin)).rejects.toThrow();
+  await page.getByLabel("Connected app").selectOption(appOrigin);
+  await page.getByText("Approve delegation").click();
+  await expect(page.getByText("Revoke delegation")).toBeVisible();
+  await expect(agent.actForOwner(other)).rejects.toThrow();
+  const delegated = await agent.actForOwner(appOrigin);
+  expect(await verify(delegated)).toMatchObject({ agentId, userId });
+  await expect(verifyHuman(delegated)).rejects.toThrow();
+  await expect(verifyAgent(delegated)).rejects.toThrow();
+  await page.getByText("Revoke delegation").click();
+  await expect(page.getByText("Revoke delegation")).toHaveCount(0);
+  await expect(verify(delegated)).rejects.toThrow();
+  await expect(agent.actForOwner(appOrigin)).rejects.toThrow();
+  expect((await verifyAgent(independent)).agentId).toBe(agentId);
+  await page.getByText("Approve delegation").click();
+  await expect(page.getByText("Revoke delegation")).toBeVisible();
+  const reissued = await agent.actForOwner(appOrigin);
+  await expect(verify(delegated)).rejects.toThrow();
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByText("Revoke delegation")).toHaveCount(0);
+  await expect(verify(reissued)).rejects.toThrow();
+  await expect(agent.actForOwner(appOrigin)).rejects.toThrow();
 });

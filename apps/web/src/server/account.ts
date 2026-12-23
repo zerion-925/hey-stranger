@@ -1,10 +1,18 @@
 import { Hono } from "hono";
-import { type App, hash, now, reject, requireSession, sql } from "./common";
+import {
+  type App,
+  hash,
+  now,
+  reject,
+  requireSession,
+  secret,
+  sql,
+} from "./common";
 
 export const account = new Hono<App>();
 account.get("/me", async (c) => {
   const s = await requireSession(c);
-  const [profile, apps, sessions, agents] = await Promise.all([
+  const [profile, apps, sessions, agents, delegations] = await Promise.all([
     sql(c, "SELECT name FROM accounts WHERE id=?", s.account).first(),
     sql(
       c,
@@ -23,11 +31,18 @@ account.get("/me", async (c) => {
       "SELECT id,label,fingerprint,disabled FROM agents WHERE owner=?",
       s.account
     ).all(),
+    sql(
+      c,
+      "SELECT agent,origin,expires FROM delegations JOIN agents ON agent=agents.id WHERE owner=? AND expires>?",
+      s.account,
+      now()
+    ).all(),
   ]);
   return c.json({
     ...profile,
     agents: agents.results,
     apps: apps.results,
+    delegations: delegations.results,
     sessions: sessions.results,
   });
 });
@@ -153,4 +168,49 @@ account.post("/agent-key", async (c) => {
     fingerprint
   ).run();
   return changed.meta.changes ? c.json({ ok: true }) : reject();
+});
+
+account.post("/delegation", async (c) => {
+  const s = await requireSession(c, true);
+  const { id, origin, action, hours, fingerprint } =
+    (await c.req.json().catch(reject)) ?? {};
+  if (typeof id !== "string" || typeof origin !== "string") {
+    return reject();
+  }
+  if (action === "revoke") {
+    const removed = await sql(
+      c,
+      `DELETE FROM delegations WHERE agent=? AND origin=?
+      AND EXISTS(SELECT 1 FROM agents WHERE id=? AND owner=?)`,
+      id,
+      origin,
+      id,
+      s.account
+    ).run();
+    return removed.meta.changes ? c.json({ ok: true }) : reject();
+  }
+  if (
+    action !== "approve" ||
+    typeof fingerprint !== "string" ||
+    ![1, 24, 168].includes(hours)
+  ) {
+    return reject();
+  }
+  const result = await sql(
+    c,
+    `INSERT INTO delegations(agent,origin,grant_id,expires)
+    SELECT a.id,c.origin,?,? FROM agents a JOIN connections c ON a.owner=c.account
+    JOIN sessions s ON s.account=a.owner
+    WHERE a.id=? AND a.owner=? AND a.disabled=0 AND a.fingerprint=?
+      AND c.origin=? AND c.grant_id IS NOT NULL AND s.id=? AND s.expires>unixepoch()
+    ON CONFLICT(agent,origin) DO UPDATE SET grant_id=excluded.grant_id,expires=excluded.expires`,
+    secret(),
+    now() + hours * 3600,
+    id,
+    s.account,
+    fingerprint,
+    origin,
+    s.id
+  ).run();
+  return result.meta.changes ? c.json({ ok: true }) : reject();
 });

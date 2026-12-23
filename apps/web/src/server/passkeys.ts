@@ -301,6 +301,11 @@ passkeys.post("/finish", async (c) => {
     await c.env.DB.batch([
       ...(recovering
         ? [
+            sql(
+              c,
+              "DELETE FROM delegations WHERE agent IN (SELECT id FROM agents WHERE owner=?)",
+              account
+            ),
             sql(c, "DELETE FROM passkeys WHERE account=?", account),
             sql(c, "DELETE FROM sessions WHERE account=?", account),
             sql(c, "DELETE FROM challenges WHERE account=?", account),

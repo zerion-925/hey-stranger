@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { html, raw } from "hono/html";
 import { marked } from "marked";
 import account from "../guides/account.md?raw";
+import agents from "../guides/agents.md?raw";
 import docs from "../guides/docs.md?raw";
 import javascript from "../guides/javascript.md?raw";
 import privacy from "../guides/privacy.md?raw";
@@ -18,6 +19,7 @@ export const pages = [
   { path: "/docs/react", source: react, title: "React" },
   { path: "/docs/javascript", source: javascript, title: "JavaScript" },
   { path: "/docs/server", source: server, title: "Server verification" },
+  { path: "/docs/agents", source: agents, title: "Agent identities" },
   { path: "/docs/sessions", source: sessions, title: "Sessions" },
   { path: "/docs/privacy", source: privacy, title: "Identity and privacy" },
   { path: "/docs/account", source: account, title: "Passkeys and recovery" },
