@@ -15,7 +15,14 @@ function connect(issuer: string) {
   clients.set(issuer, next);
   return next;
 }
-export function useStranger(issuer: string) {
+interface StrangerState {
+  error: Error | null;
+  identity: Snapshot["identity"];
+  signIn: (fields?: Fields) => Promise<void>;
+  signOut: () => void;
+  status: Snapshot["status"] | "loading";
+}
+export function useStranger(issuer: string): StrangerState {
   const [state, setState] = useState<{
     issuer: string;
     snapshot: Snapshot;
