@@ -1,5 +1,5 @@
 export const repository = "https://github.com/zerion-925/hey-stranger";
-export const docs = `${repository}#readme`;
+export const docs = "/docs";
 export const introduction = {
   detail: "each app gets a different ID.",
   explanation:

@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { routeTree } from "./routeTree.gen";
 import "@hey-stranger/ui/globals.css";
+import "./guides.css";
 
 const router = createRouter({ context: {}, routeTree });
 declare module "@tanstack/react-router" {
@@ -11,11 +12,19 @@ declare module "@tanstack/react-router" {
   }
 }
 const root = document.querySelector("#root");
-if (!root) {
-  throw new Error("Root element not found");
+if (root) {
+  createRoot(root).render(
+    <StrictMode>
+      <RouterProvider router={router} />
+    </StrictMode>
+  );
+} else {
+  const theme = document.querySelector<HTMLButtonElement>("#theme");
+  if (theme) {
+    theme.hidden = false;
+    theme.onclick = () =>
+      window.setTheme(
+        document.documentElement.classList.contains("dark") ? "light" : "dark"
+      );
+  }
 }
-createRoot(root).render(
-  <StrictMode>
-    <RouterProvider router={router} />
-  </StrictMode>
-);
