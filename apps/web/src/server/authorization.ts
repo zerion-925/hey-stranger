@@ -196,17 +196,25 @@ async function exchange(c: Ctx) {
   if (!connection || connection.grant_id !== consumed.grant_id) {
     return reject();
   }
-  const { current, kid } = await signingKeys(c);
-  const token = await new SignJWT({
+  return identityToken(c, `human:${connection.subject}`, `origin:${origin}`, {
     grant: connection.grant_id,
     ...(connection.name && connection.share_name && consumed.share_name
       ? { name: connection.name }
       : {}),
-  })
+  });
+}
+export async function identityToken(
+  c: Ctx,
+  subject: string,
+  audience: string,
+  claims: { grant: string; name?: string }
+) {
+  const { current, kid } = await signingKeys(c);
+  const token = await new SignJWT(claims)
     .setProtectedHeader({ alg: "ES256", kid })
     .setIssuer(c.env.ISSUER)
-    .setSubject(connection.subject)
-    .setAudience(`origin:${origin}`)
+    .setSubject(subject)
+    .setAudience(audience)
     .setIssuedAt()
     .setExpirationTime("5m")
     .setJti(secret())
@@ -243,20 +251,35 @@ authorization.post("/session/check", async (c) => {
   const { jwks } = await signingKeys(c);
   const claims = await jwtVerify(auth.slice(7), createLocalJWKSet(jwks), {
     algorithms: ["ES256"],
-    audience: `origin:${origin}`,
+    audience: [`origin:${origin}`, `agent:origin:${origin}`],
     issuer: c.env.ISSUER,
   }).catch(() => null);
+  const payload = claims?.payload;
   if (
-    claims &&
-    (await sql(
-      c,
-      "SELECT 1 FROM connections WHERE subject=? AND origin=? AND grant_id=?",
-      String(claims.payload.sub),
-      origin,
-      String(claims.payload.grant)
-    ).first())
+    payload &&
+    typeof payload.sub === "string" &&
+    typeof payload.grant === "string" &&
+    payload.act === undefined
   ) {
-    return c.json({ status: "active" });
+    const agent =
+      payload.aud === `agent:origin:${origin}` &&
+      payload.sub.startsWith("agent:");
+    const human =
+      payload.aud === `origin:${origin}` && payload.sub.startsWith("human:");
+    if (
+      (agent || human) &&
+      (await sql(
+        c,
+        agent
+          ? "SELECT 1 FROM agent_apps WHERE subject=? AND origin=? AND grant_id=?"
+          : "SELECT 1 FROM connections WHERE subject=? AND origin=? AND grant_id=?",
+        agent ? payload.sub : payload.sub.slice("human:".length),
+        origin,
+        payload.grant
+      ).first())
+    ) {
+      return c.json({ status: "active" });
+    }
   }
   return c.json({ status: "login_required" }, 401);
 });

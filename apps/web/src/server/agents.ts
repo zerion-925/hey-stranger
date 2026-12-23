@@ -1,0 +1,128 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import {
+  calculateJwkThumbprint,
+  EmbeddedJWK,
+  exportJWK,
+  jwtVerify,
+} from "jose";
+import { callback, identityToken } from "./authorization";
+import {
+  type App,
+  type Ctx,
+  hash,
+  limit,
+  now,
+  reject,
+  secret,
+  sql,
+} from "./common";
+
+export const agents = new Hono<App>();
+agents.use("*", bodyLimit({ maxSize: 8192 }));
+agents.use("*", async (c, next) => {
+  c.header("Cache-Control", "no-store");
+  if (
+    new URL(c.req.url).origin !== c.env.ISSUER ||
+    c.req.header("origin") ||
+    !c.req.header("content-type")?.startsWith("application/json")
+  ) {
+    return reject();
+  }
+  await limit(c, `agent:${c.req.header("cf-connecting-ip") ?? "local"}`, 300);
+  await next();
+});
+agents.post("/challenge", async (c) => {
+  const nonce = secret();
+  await c.env.DB.batch([
+    sql(c, "DELETE FROM challenges WHERE expires<=?", now()),
+    sql(
+      c,
+      "INSERT INTO challenges(id,purpose,challenge,expires) VALUES(?,'agent','',?)",
+      await hash(nonce),
+      now() + 60
+    ),
+  ]);
+  return c.json({ nonce });
+});
+
+async function prove(c: Ctx) {
+  const { proof } = (await c.req.json().catch(reject)) ?? {};
+  const audience = `${c.env.ISSUER}/agent/prove`;
+  if (typeof proof !== "string") {
+    return reject();
+  }
+  const { payload, key } = await jwtVerify(proof, EmbeddedJWK, {
+    algorithms: ["ES256"],
+    audience,
+    maxTokenAge: 60,
+    requiredClaims: ["exp", "jti"],
+    typ: "hey-stranger-proof+jwt",
+  }).catch(reject);
+  if (
+    payload.aud !== audience ||
+    typeof payload.jti !== "string" ||
+    !(await sql(
+      c,
+      "DELETE FROM challenges WHERE id=? AND purpose='agent' AND expires>? RETURNING id",
+      await hash(payload.jti),
+      now()
+    ).first())
+  ) {
+    return reject();
+  }
+  // Identify the verified key, never a caller-supplied agent ID.
+  const fingerprint = await calculateJwkThumbprint(await exportJWK(key));
+  return { fingerprint, payload };
+}
+
+agents.post("/prove", async (c) => {
+  const { fingerprint, payload } = await prove(c);
+  if (payload.action === "register") {
+    const { label } = payload;
+    if (typeof label !== "string" || !label.trim() || label.length > 60) {
+      return reject();
+    }
+    const created = await sql(
+      c,
+      "INSERT INTO agents(id,fingerprint,label) VALUES(?,?,?) ON CONFLICT(fingerprint) DO NOTHING RETURNING id",
+      secret(),
+      fingerprint,
+      label.trim()
+    ).first();
+    if (!created) {
+      return reject();
+    }
+    return c.json({ fingerprint });
+  }
+  const agent = await sql(
+    c,
+    "SELECT id FROM agents WHERE fingerprint=?",
+    fingerprint
+  ).first<string>("id");
+  if (!agent) {
+    return reject();
+  }
+  if (payload.action !== "sign-in" || typeof payload.origin !== "string") {
+    return reject();
+  }
+  const origin = callback(`${payload.origin}/auth/callback`);
+  const connection = await sql(
+    c,
+    `INSERT INTO agent_apps(agent,origin,subject,grant_id)
+    SELECT id,?,?,? FROM agents WHERE id=? AND fingerprint=?
+    ON CONFLICT(agent,origin) DO UPDATE SET origin=excluded.origin
+    RETURNING subject,grant_id`,
+    origin,
+    `agent:${secret()}`,
+    secret(),
+    agent,
+    fingerprint
+  ).first<{ subject: string; grant_id: string }>();
+  if (!connection) {
+    return reject();
+  }
+  return identityToken(c, connection.subject, `agent:origin:${origin}`, {
+    grant: connection.grant_id,
+  });
+});

@@ -6,7 +6,7 @@ export interface Config {
 export interface Fields {
   displayName?: boolean;
 }
-function origin(value: string) {
+export function origin(value: string) {
   const url = new URL(value);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   if (

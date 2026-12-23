@@ -1,0 +1,12 @@
+CREATE TABLE agents(
+ id TEXT PRIMARY KEY NOT NULL,
+ fingerprint TEXT NOT NULL UNIQUE,
+ label TEXT NOT NULL
+);
+CREATE TABLE agent_apps(
+ agent TEXT NOT NULL REFERENCES agents ON DELETE CASCADE,
+ origin TEXT NOT NULL,
+ subject TEXT NOT NULL UNIQUE,
+ grant_id TEXT NOT NULL UNIQUE,
+ PRIMARY KEY(agent,origin)
+);
