@@ -2,6 +2,9 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
 import { build } from "vite";
+import metadata from "../../../packages/auth/package.json" with {
+  type: "json",
+};
 
 const hosted = `<body><p></p><button></button>
 <script src="http://localhost:4173/hey-stranger.js"></script>
@@ -77,3 +80,16 @@ for (const example of ["hosted", "react"]) {
     }
   });
 }
+
+test("immutable caching is reserved for published script versions", async ({
+  request,
+}) => {
+  const alias = await request.get("/hey-stranger.js");
+  const versioned = await request.get(`/hey-stranger-${metadata.version}.js`);
+  expect(versioned.status()).toBe(200);
+  expect(versioned.headers()["cache-control"]).toContain("immutable");
+  expect(await versioned.text()).toBe(await alias.text());
+  const missing = await request.get("/hey-stranger-0.0.0.js");
+  expect(missing.status()).toBe(404);
+  expect(missing.headers()["cache-control"]).toBe("no-store");
+});

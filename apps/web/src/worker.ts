@@ -28,5 +28,21 @@ app.route("/api", passkeys);
 app.route("/api", account);
 app.route("/", authorization);
 app.all("/api/*", (c) => c.notFound());
-app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));
+app.all("*", async (c) => {
+  const response = await c.env.ASSETS.fetch(c.req.raw);
+  if (!c.req.path.startsWith("/hey-stranger-")) {
+    return response;
+  }
+  // Both asset servers can return the SPA shell for an unknown version.
+  const type = response.headers.get("content-type") ?? "";
+  if (
+    response.status !== 304 &&
+    !(response.ok && type.includes("javascript"))
+  ) {
+    return c.text("Script not found", 404, { "Cache-Control": "no-store" });
+  }
+  const asset = new Response(response.body, response);
+  asset.headers.set("Cache-Control", "public, max-age=31536000, immutable");
+  return asset;
+});
 export default app;

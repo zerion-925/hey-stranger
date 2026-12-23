@@ -18,12 +18,7 @@ assets.use("*", async (c, next) => {
   c.header("Referrer-Policy", "no-referrer");
   c.header("Content-Security-Policy", "frame-ancestors 'none'");
   c.header("X-Content-Type-Options", "nosniff");
-  c.header(
-    "Cache-Control",
-    c.req.path.startsWith("/hey-stranger-")
-      ? "public, max-age=31536000, immutable"
-      : "no-cache"
-  );
+  c.header("Cache-Control", "no-cache");
   await next();
 });
 assets.get("*", serveStatic({ root: "./dist/client" }));

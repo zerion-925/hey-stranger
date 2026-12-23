@@ -12,6 +12,12 @@
     "directory": "dist/client",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/token", "/session/check", "/.well-known/*"]
+    "run_worker_first": [
+      "/hey-stranger-*",
+      "/api/*",
+      "/token",
+      "/session/check",
+      "/.well-known/*"
+    ]
   }
 }
