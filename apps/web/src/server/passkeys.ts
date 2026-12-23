@@ -104,7 +104,7 @@ passkeys.post("/options", async (c) => {
     await remember(c, purpose, options.challenge, account, proof);
     return c.json(options);
   }
-  if (purpose !== "register" && purpose !== "login") {
+  if (purpose !== "register" && purpose !== "login" && purpose !== "claim") {
     return reject();
   }
   const account = purpose === "register" ? crypto.randomUUID() : null;
@@ -114,9 +114,23 @@ passkeys.post("/options", async (c) => {
         rpID: new URL(c.env.ISSUER).hostname,
         userVerification: "required",
       });
-  await remember(c, purpose, options.challenge, account);
+  const claimHash = purpose === "claim" ? await pendingClaim(c, code) : null;
+  await remember(c, purpose, options.challenge, account, claimHash);
   return c.json(options);
 });
+async function pendingClaim(c: Ctx, code: unknown) {
+  if (typeof code !== "string") {
+    return reject();
+  }
+  const digest = await hash(code);
+  const found = await sql(
+    c,
+    "SELECT 1 FROM agents WHERE claim_hash=? AND claim_expires>? AND owner IS NULL",
+    digest,
+    now()
+  ).first();
+  return found ? digest : reject();
+}
 function expected(c: Ctx, challenge: string) {
   return {
     expectedChallenge: challenge,
@@ -187,6 +201,48 @@ async function authenticate(
     account: key.account,
     counter: result.authenticationInfo.newCounter,
   };
+}
+async function finishLogin(
+  c: Ctx,
+  challenge: string,
+  response: AuthenticationResponseJSON,
+  id: string,
+  time: number,
+  claimHash: string | null
+) {
+  const { account, counter } = await authenticate(c, challenge, response);
+  const result = await c.env.DB.batch([
+    sql(
+      c,
+      "UPDATE passkeys SET counter=? WHERE id=? AND account=? AND (counter<? OR counter=0)",
+      counter,
+      response.id,
+      account,
+      counter
+    ),
+    ...(claimHash
+      ? [
+          sql(
+            c,
+            "UPDATE agents SET owner=?,claim_hash=NULL,claim_expires=NULL WHERE claim_hash=? AND claim_expires>unixepoch() AND owner IS NULL AND changes()=1",
+            account,
+            claimHash
+          ),
+        ]
+      : []),
+    sql(
+      c,
+      "INSERT INTO sessions SELECT ?,account,?,? FROM passkeys WHERE id=? AND account=? AND changes()=1",
+      id,
+      time,
+      time + lifetime,
+      response.id,
+      account
+    ),
+  ]);
+  if (!result.at(-1)?.meta.changes) {
+    return reject();
+  }
 }
 passkeys.post("/finish", async (c) => {
   const { purpose, response } = (await c.req.json().catch(reject)) ?? {};
@@ -261,34 +317,8 @@ passkeys.post("/finish", async (c) => {
         time + lifetime
       ),
     ]);
-  } else if (purpose === "login") {
-    const { account, counter } = await authenticate(
-      c,
-      record.challenge,
-      response
-    );
-    const result = await c.env.DB.batch([
-      sql(
-        c,
-        "UPDATE passkeys SET counter=? WHERE id=? AND account=? AND (counter<? OR counter=0)",
-        counter,
-        response.id,
-        account,
-        counter
-      ),
-      sql(
-        c,
-        "INSERT INTO sessions SELECT ?,account,?,? FROM passkeys WHERE id=? AND account=? AND changes()=1",
-        id,
-        time,
-        time + lifetime,
-        response.id,
-        account
-      ),
-    ]);
-    if (!result[1]?.meta.changes) {
-      return reject();
-    }
+  } else if (purpose === "login" || (purpose === "claim" && record.proof)) {
+    await finishLogin(c, record.challenge, response, id, time, record.proof);
   } else {
     return reject();
   }

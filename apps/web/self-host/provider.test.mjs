@@ -46,6 +46,7 @@ test("only display names can be shared, with consent", async (t) => {
     env
   );
   assert.deepEqual(Object.keys(await profile.json()).sort(), [
+    "agents",
     "apps",
     "name",
     "sessions",

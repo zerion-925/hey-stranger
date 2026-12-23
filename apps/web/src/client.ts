@@ -19,14 +19,14 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
   return response.json();
 }
 export async function passkey(
-  purpose: "register" | "login" | "add" | "recover",
+  purpose: "register" | "login" | "add" | "recover" | "claim",
   code?: string
 ) {
   const options = await api<
     Parameters<typeof startRegistration>[0]["optionsJSON"]
   >("options", { code, purpose });
   const response =
-    purpose === "login"
+    purpose === "login" || purpose === "claim"
       ? await startAuthentication({
           optionsJSON: {
             challenge: options.challenge,

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthorizeRouteImport } from './routes/authorize'
+import { Route as ClaimRouteImport } from './routes/claim'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as RecoverRouteImport } from './routes/recover'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const AuthorizeRoute = AuthorizeRouteImport.update({
   id: '/authorize',
   path: '/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClaimRoute = ClaimRouteImport.update({
+  id: '/claim',
+  path: '/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MeRoute = MeRouteImport.update({
@@ -38,12 +44,14 @@ const RecoverRoute = RecoverRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/authorize': typeof AuthorizeRoute
+  '/claim': typeof ClaimRoute
   '/me': typeof MeRoute
   '/recover': typeof RecoverRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/authorize': typeof AuthorizeRoute
+  '/claim': typeof ClaimRoute
   '/me': typeof MeRoute
   '/recover': typeof RecoverRoute
 }
@@ -51,20 +59,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/authorize': typeof AuthorizeRoute
+  '/claim': typeof ClaimRoute
   '/me': typeof MeRoute
   '/recover': typeof RecoverRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/authorize' | '/me' | '/recover'
+  fullPaths: '/' | '/authorize' | '/claim' | '/me' | '/recover'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/authorize' | '/me' | '/recover'
-  id: '__root__' | '/' | '/authorize' | '/me' | '/recover'
+  to: '/' | '/authorize' | '/claim' | '/me' | '/recover'
+  id: '__root__' | '/' | '/authorize' | '/claim' | '/me' | '/recover'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthorizeRoute: typeof AuthorizeRoute
+  ClaimRoute: typeof ClaimRoute
   MeRoute: typeof MeRoute
   RecoverRoute: typeof RecoverRoute
 }
@@ -83,6 +93,13 @@ declare module '@tanstack/react-router' {
       path: '/authorize'
       fullPath: '/authorize'
       preLoaderRoute: typeof AuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/claim': {
+      id: '/claim'
+      path: '/claim'
+      fullPath: '/claim'
+      preLoaderRoute: typeof ClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/me': {
@@ -105,6 +122,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthorizeRoute: AuthorizeRoute,
+  ClaimRoute: ClaimRoute,
   MeRoute: MeRoute,
   RecoverRoute: RecoverRoute,
 }

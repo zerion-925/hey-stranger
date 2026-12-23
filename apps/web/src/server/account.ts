@@ -1,10 +1,10 @@
 import { Hono } from "hono";
-import { type App, now, reject, requireSession, sql } from "./common";
+import { type App, hash, now, reject, requireSession, sql } from "./common";
 
 export const account = new Hono<App>();
 account.get("/me", async (c) => {
   const s = await requireSession(c);
-  const [profile, apps, sessions] = await Promise.all([
+  const [profile, apps, sessions, agents] = await Promise.all([
     sql(c, "SELECT name FROM accounts WHERE id=?", s.account).first(),
     sql(
       c,
@@ -18,9 +18,15 @@ account.get("/me", async (c) => {
       s.account,
       now()
     ).all(),
+    sql(
+      c,
+      "SELECT id,label,fingerprint,disabled FROM agents WHERE owner=?",
+      s.account
+    ).all(),
   ]);
   return c.json({
     ...profile,
+    agents: agents.results,
     apps: apps.results,
     sessions: sessions.results,
   });
@@ -89,4 +95,62 @@ account.post("/me", async (c) => {
   }
   await c.env.DB.batch(commands);
   return c.json({ ok: true });
+});
+
+account.post("/claim", async (c) => {
+  const { code } = (await c.req.json().catch(reject)) ?? {};
+  if (typeof code !== "string") {
+    return reject();
+  }
+  const preview = await sql(
+    c,
+    "SELECT label,fingerprint FROM agents WHERE owner IS NULL AND claim_hash=? AND claim_expires>?",
+    await hash(code),
+    now()
+  ).first();
+  return preview ? c.json(preview) : reject();
+});
+
+account.post("/agent-key", async (c) => {
+  const s = await requireSession(c, true);
+  const { id, action, code } = (await c.req.json().catch(reject)) ?? {};
+  if (typeof id !== "string") {
+    return reject();
+  }
+  if (action === "disable") {
+    const result = await sql(
+      c,
+      "UPDATE agents SET disabled=1 WHERE id=? AND owner=? AND EXISTS(SELECT 1 FROM sessions WHERE id=?)",
+      id,
+      s.account,
+      s.id
+    ).run();
+    return result.meta.changes ? c.json({ ok: true }) : reject();
+  }
+  if (action !== "rotate" || typeof code !== "string") {
+    return reject();
+  }
+  const fingerprint = await sql(
+    c,
+    `DELETE FROM challenges WHERE id=? AND purpose='agent-key' AND expires>?
+    AND EXISTS(SELECT 1 FROM agents WHERE id=? AND owner=?) RETURNING challenge`,
+    await hash(code.trim()),
+    now(),
+    id,
+    s.account
+  ).first<string>("challenge");
+  if (!fingerprint) {
+    return reject();
+  }
+  const changed = await sql(
+    c,
+    `UPDATE agents SET fingerprint=?,disabled=0 WHERE id=? AND owner=? AND EXISTS(SELECT 1 FROM sessions WHERE id=?)
+    AND NOT EXISTS(SELECT 1 FROM agents WHERE fingerprint=?)`,
+    fingerprint,
+    id,
+    s.account,
+    s.id,
+    fingerprint
+  ).run();
+  return changed.meta.changes ? c.json({ ok: true }) : reject();
 });

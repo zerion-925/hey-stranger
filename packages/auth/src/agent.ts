@@ -40,6 +40,10 @@ export function createAgent(provider: string, key: JWK) {
     return post<T>("prove", { proof });
   }
   return {
+    claimLink: () =>
+      prove<{ url: string; fingerprint: string }>({ action: "claim" }),
+    prepareKey: () =>
+      prove<{ code: string; fingerprint: string }>({ action: "prepare-key" }),
     register: (label: string) =>
       prove<{ fingerprint: string }>({ action: "register", label }),
     signIn: async (appOrigin: string) => {

@@ -57,3 +57,11 @@ Reopen the client with the saved key for later sign-ins. Send the short-lived be
 In the app backend, use `createAgentVerifier(config)` from `@hey-stranger/auth/server` to opt into agent requests. It checks the agent audience, signature, lifetime and live credential status and returns the app-specific `agentId`. The human verifier rejects agent tokens. Apps decide what the identity can do.
 
 This development build prefixes human subjects with `human:` and agent subjects with `agent:`. A human audience is `origin:<app origin>`. An agent audience is `agent:origin:<app origin>`, keeping older human verifiers from accepting agent tokens.
+
+## Claim and manage an agent
+
+Call `await agent.claimLink()` to get a one-use URL and key fingerprint. Deliver them privately to the intended owner. Anyone with the link and a provider passkey can claim the agent during the next five minutes. Requesting another link invalidates the previous one.
+
+Compare the fingerprint before confirming with a passkey. That account permanently owns the agent. Claiming does not grant access to the owner's data. Deleting the owner deletes the agent.
+
+To rotate a key, save a new private key in the agent's secret store. On a client created from that new key, call `prepareKey()` instead of registering. Enter the returned code within five minutes under **Account settings → Claimed agents → Manage key**. Check the fingerprint afterward. Revoking or replacing the key invalidates current agent sign-ins on the next online verification. The app-specific identity stays the same.
