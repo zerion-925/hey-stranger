@@ -344,7 +344,7 @@ summary {
   line-height: 1.55;
   color: var(--muted-foreground);
 }
-.access .codes {
+.stage textarea.codes {
   padding: 0.75rem;
   font: 0.78rem / 1.7 var(--mono);
 }
@@ -462,6 +462,10 @@ summary {
 @media (max-width: 370px) {
   .shell {
     --gutter: 1rem;
+  }
+  .stage textarea.codes {
+    padding-inline: 0.375rem;
+    font-size: clamp(0.6875rem, 3.4vw, 0.78rem);
   }
   .bar-inner nav {
     gap: 1rem;

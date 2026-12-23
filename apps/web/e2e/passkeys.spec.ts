@@ -55,6 +55,13 @@ test("only one recovery request consumes a code and replacement restores sign-in
     "\n"
   );
   expect(codes).toHaveLength(10);
+  await page.setViewportSize({ height: 740, width: 320 });
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await page
+      .getByLabel("Recovery codes")
+      .evaluate((field) => field.scrollWidth <= field.clientWidth)
+  ).toBe(true);
   await page.getByRole("button", { exact: true, name: "Sign out" }).click();
   const attempt = () =>
     page.request.post("/api/options", {
