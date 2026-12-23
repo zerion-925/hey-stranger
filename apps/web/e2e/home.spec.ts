@@ -61,6 +61,13 @@ test("developer links and passkey access fit on mobile", async ({ page }) => {
     "href",
     "/docs"
   );
+  await expect(nav.locator("a svg:visible")).toHaveCount(3);
+  await expect(nav.locator("a")).toHaveText(["", "", ""], {
+    useInnerText: true,
+  });
+  await expect(nav.getByRole("link", { name: "Account" })).toBeInViewport({
+    ratio: 1,
+  });
   await expect(page.locator("h1")).toHaveText(
     "An identity provider that doesn’t need to know your identity."
   );

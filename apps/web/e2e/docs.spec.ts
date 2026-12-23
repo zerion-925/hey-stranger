@@ -196,7 +196,7 @@ test("mobile guides and policies share the homepage header and theme", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Use dark theme" }).click();
   const header = await page.locator("header").innerHTML();
-  await page.getByText("Docs", { exact: true }).click();
+  await page.getByRole("link", { exact: true, name: "Docs" }).click();
   await page.getByRole("button", { name: "Guides" }).click();
   await page
     .getByRole("navigation", { name: "Documentation" })
