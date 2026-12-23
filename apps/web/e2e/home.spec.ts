@@ -30,3 +30,27 @@ test("fits a narrow screen and remembers the chosen theme", async ({
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(360);
 });
+
+test("developer links and passkey access fit on mobile", async ({ page }) => {
+  await page.setViewportSize({ height: 740, width: 320 });
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/zerion-925/hey-stranger"
+  );
+  await expect(nav.getByRole("link", { name: "Docs" })).toHaveAttribute(
+    "href",
+    (await page
+      .getByRole("link", { name: "Read the docs" })
+      .getAttribute("href")) ?? ""
+  );
+  await expect(
+    page.getByRole("button", { name: "Sign in with a passkey" })
+  ).toBeVisible();
+  await page.getByText("Recover account").click();
+  await expect(page.getByLabel("Recovery code")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(320);
+});

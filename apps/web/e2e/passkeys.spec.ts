@@ -18,16 +18,20 @@ test("a discoverable credential signs back in, but its ceremony cannot be replay
   await page.goto("/");
   const finish = page.waitForRequest("**/api/finish");
   await page.getByText("Create an account").click();
-  await expect(page.getByText("Sign out")).toBeVisible();
+  await expect(
+    page.getByRole("button", { exact: true, name: "Sign out" })
+  ).toBeVisible();
   const req = await finish;
   const result = await page.request.post(req.url(), {
     data: req.postDataJSON(),
     headers: { Origin: new URL(req.url()).origin },
   });
   expect(result.status()).toBe(400);
-  await page.getByText("Sign out").click();
+  await page.getByRole("button", { exact: true, name: "Sign out" }).click();
   await page.getByText("Sign in with a passkey").click();
-  await expect(page.getByText("Sign out")).toBeVisible();
+  await expect(
+    page.getByRole("button", { exact: true, name: "Sign out" })
+  ).toBeVisible();
 });
 
 test("only one recovery request consumes a code and replacement restores sign-in", async ({
@@ -51,7 +55,7 @@ test("only one recovery request consumes a code and replacement restores sign-in
     "\n"
   );
   expect(codes).toHaveLength(10);
-  await page.getByText("Sign out").click();
+  await page.getByRole("button", { exact: true, name: "Sign out" }).click();
   const attempt = () =>
     page.request.post("/api/options", {
       data: { code: codes[0], purpose: "recover" },
@@ -88,9 +92,10 @@ test("a second passkey can be labeled and revoked", async ({ page }) => {
   await page.getByText("Create an account").click();
   await page.getByText("I saved my codes").click();
   await page.getByText("Manage passkeys").click();
+  await expect(page.getByRole("button", { name: "Add passkey" })).toBeEnabled();
   await client.send("WebAuthn.removeVirtualAuthenticator", first);
   await add();
-  await page.getByText("Add passkey").click();
+  await page.getByRole("button", { name: "Add passkey" }).click();
   const labels = page.getByLabel("Passkey label");
   await expect(labels).toHaveCount(2);
   await labels.last().fill("Laptop");
