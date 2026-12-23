@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { account } from "./server/account";
 import { authorization } from "./server/authorization";
 import { type App, reject } from "./server/common";
+import { guides } from "./server/guides";
 import { passkeys } from "./server/passkeys";
 
 const app = new Hono<App>();
@@ -27,6 +28,7 @@ app.use("/api/*", async (c, next) => {
 app.route("/api", passkeys);
 app.route("/api", account);
 app.route("/", authorization);
+app.route("/", guides);
 app.all("/api/*", (c) => c.notFound());
 app.all("*", async (c) => {
   const response = await c.env.ASSETS.fetch(c.req.raw);
