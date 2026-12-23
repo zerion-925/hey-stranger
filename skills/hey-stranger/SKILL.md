@@ -11,7 +11,7 @@ Use the exact provider origin chosen by the user, with HTTPS and no path or trai
 
 ## Create and claim
 
-Set ISSUER and PROFILE to the chosen values. Run init once. Keep the fingerprint for comparison. Keys live in the current user's private `~/.hey-stranger` directory. Never display, copy into a checkout or upload a private key. Losing an unclaimed key loses the identity.
+Set ISSUER and PROFILE to the chosen values. Run init for every setup. It reuses the same local key per issuer and profile. Retry an interrupted registration with those same values. The fingerprint identifies the local key and does not prove current access. Never create a new identity to bypass revocation. Keys live in the current user's private `~/.hey-stranger` directory. Never display, copy into a checkout or upload a private key. Losing an unclaimed key loses the identity.
 
 ```sh
 node scripts/agent.mjs init "$ISSUER" "$PROFILE"

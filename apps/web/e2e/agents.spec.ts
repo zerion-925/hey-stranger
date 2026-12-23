@@ -26,6 +26,7 @@ test("agent identity stays private per origin and requires an opted-in verifier"
   const agent = createAgent(issuer, key);
   await expect(agent.signIn(appOrigin)).rejects.toThrow();
   const { fingerprint } = await agent.register("Notebook");
+  expect(await agent.register("Notebook")).toEqual({ fingerprint });
   await expect(agent.register("Duplicate")).rejects.toThrow();
   const token = await agent.signIn(appOrigin);
   const verify = createAgentVerifier({ appOrigin, issuer });
@@ -127,6 +128,7 @@ test("claiming needs a passkey, preserves IDs and never allows a transfer", asyn
   await expect(page.getByText("Key revoked")).toBeVisible();
   await expect(agent.signIn(appOrigin)).rejects.toThrow();
   await expect(verify(token)).rejects.toThrow();
+  await expect(agent.register("Private agent")).rejects.toThrow();
   const replacement = createAgent(issuer, generateAgentKey());
   const { code, fingerprint } = await replacement.prepareKey();
   await page.getByLabel("Replacement code").fill(code);
