@@ -44,10 +44,10 @@ it("verifies signed identity and rejects wrong audiences, expiry and online revo
     }
     const issuer = `http://127.0.0.1:${addr.port}`;
     const appOrigin = "https://app.example";
-    const issue = (exp: string) =>
-      new SignJWT({})
+    const issue = (exp: string, claims = {}, subject = "human:abc") =>
+      new SignJWT(claims)
         .setProtectedHeader({ alg: "ES256" })
-        .setSubject("abc")
+        .setSubject(subject)
         .setIssuer(issuer)
         .setAudience(`origin:${appOrigin}`)
         .setJti("123")
@@ -56,7 +56,11 @@ it("verifies signed identity and rejects wrong audiences, expiry and online revo
         .sign(pair.privateKey);
     const verify = createStrangerVerifier({ appOrigin, issuer });
     const token = await issue("5m");
-    expect((await verify(token)).userId).toBe("abc");
+    expect((await verify(token)).userId).toBe("human:abc");
+    await expect(
+      verify(await issue("5m", { act: { sub: "agent:xyz" } }))
+    ).rejects.toThrow();
+    await expect(verify(await issue("5m", {}, "agent:xyz"))).rejects.toThrow();
     await expect(verify(await issue("-1s"))).rejects.toThrow();
     await expect(
       createStrangerVerifier({ appOrigin: "https://evil.example", issuer })(
