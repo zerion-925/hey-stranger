@@ -16,6 +16,8 @@ pnpm dev
 
 Open the URL printed by Vite. The Worker responds to `GET /api/health`.
 
+Open [the local guides](http://localhost:4173/docs) for React, JavaScript, backend verification, sessions, recovery, self-hosting and agent identities. Independent agents and delegation use separate opt-in verifiers. Apps enforce their own permissions.
+
 ## Checks
 
 ```sh

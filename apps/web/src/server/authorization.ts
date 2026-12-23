@@ -207,19 +207,25 @@ export async function identityToken(
   c: Ctx,
   subject: string,
   audience: string,
-  claims: { grant: string; name?: string }
+  claims: { grant: string; name?: string; act?: { sub: string } },
+  expires = now() + 300
 ) {
   const { current, kid } = await signingKeys(c);
+  const issued = now();
+  const expiry = Math.min(issued + 300, expires);
+  if (expiry <= issued) {
+    return reject();
+  }
   const token = await new SignJWT(claims)
     .setProtectedHeader({ alg: "ES256", kid })
     .setIssuer(c.env.ISSUER)
     .setSubject(subject)
     .setAudience(audience)
-    .setIssuedAt()
-    .setExpirationTime("5m")
+    .setIssuedAt(issued)
+    .setExpirationTime(expiry)
     .setJti(secret())
     .sign(await importJWK(current, "ES256"));
-  return c.json({ expires_in: 300, id_token: token });
+  return c.json({ expires_in: expiry - issued, id_token: token });
 }
 for (const route of ["/token", "/.well-known/jwks.json", "/session/check"]) {
   authorization.use(
@@ -258,28 +264,70 @@ authorization.post("/session/check", async (c) => {
   if (
     payload &&
     typeof payload.sub === "string" &&
-    typeof payload.grant === "string" &&
-    payload.act === undefined
+    typeof payload.grant === "string"
   ) {
-    const agent =
-      payload.aud === `agent:origin:${origin}` &&
-      payload.sub.startsWith("agent:");
-    const human =
-      payload.aud === `origin:${origin}` && payload.sub.startsWith("human:");
-    if (
-      (agent || human) &&
-      (await sql(
-        c,
-        agent
-          ? "SELECT 1 FROM agent_apps WHERE subject=? AND origin=? AND grant_id=?"
-          : "SELECT 1 FROM connections WHERE subject=? AND origin=? AND grant_id=?",
-        agent ? payload.sub : payload.sub.slice("human:".length),
-        origin,
-        payload.grant
-      ).first())
-    ) {
+    const active = await approval(
+      c,
+      origin,
+      payload.aud,
+      payload.sub,
+      payload.grant,
+      payload.act
+    );
+    if (active) {
       return c.json({ status: "active" });
     }
   }
   return c.json({ status: "login_required" }, 401);
 });
+
+function approval(
+  c: Ctx,
+  origin: string,
+  audience: unknown,
+  subject: string,
+  grant: string,
+  actor: unknown
+) {
+  if (
+    audience === `origin:${origin}` &&
+    subject.startsWith("human:") &&
+    actor === undefined
+  ) {
+    return sql(
+      c,
+      "SELECT 1 FROM connections WHERE subject=? AND origin=? AND grant_id=?",
+      subject.slice("human:".length),
+      origin,
+      grant
+    ).first();
+  }
+  if (audience !== `agent:origin:${origin}`) {
+    return null;
+  }
+  if (actor === undefined) {
+    return sql(
+      c,
+      "SELECT 1 FROM agent_apps p JOIN agents a ON a.id=p.agent WHERE p.subject=? AND p.origin=? AND p.grant_id=? AND a.disabled=0",
+      subject,
+      origin,
+      grant
+    ).first();
+  }
+  if (
+    actor &&
+    typeof actor === "object" &&
+    "sub" in actor &&
+    typeof actor.sub === "string"
+  ) {
+    return sql(
+      c,
+      "SELECT 1 FROM active_delegations WHERE subject=? AND actor=? AND origin=? AND grant_id=?",
+      subject,
+      actor.sub,
+      origin,
+      grant
+    ).first();
+  }
+  return null;
+}

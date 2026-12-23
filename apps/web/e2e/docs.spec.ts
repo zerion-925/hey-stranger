@@ -16,7 +16,7 @@ test("read the guides without scripts or a session", async ({
   const links = page
     .getByRole("navigation", { name: "Documentation" })
     .getByRole("link");
-  await expect(links).toHaveCount(8);
+  await expect(links).toHaveCount(9);
   await Promise.all(
     (await links.all()).map(async (link) => {
       const url = await link.getAttribute("href");

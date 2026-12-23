@@ -7,6 +7,7 @@ Give each person a stable ID for your app without asking for their email, phone 
 - [React](/docs/react) handles the redirect and sign-in state with one hook.
 - [JavaScript](/docs/javascript) works with a script tag or a bundled browser client.
 - [Server](/docs/server) handles the redirect on your backend and creates a session cookie.
+- [Agent identities](/docs/agents) covers independent agents, claiming and delegated access.
 
 The SDK packages are still private. Use the workspace builds during development or try the script from a [local provider](/docs/self-hosting).
 

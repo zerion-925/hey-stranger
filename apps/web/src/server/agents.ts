@@ -128,7 +128,10 @@ agents.post("/prove", async (c) => {
   if (!agent) {
     return reject();
   }
-  if (payload.action !== "sign-in" || typeof payload.origin !== "string") {
+  if (
+    (payload.action !== "sign-in" && payload.action !== "delegate") ||
+    typeof payload.origin !== "string"
+  ) {
     return reject();
   }
   const origin = callback(`${payload.origin}/auth/callback`);
@@ -146,6 +149,25 @@ agents.post("/prove", async (c) => {
   ).first<{ subject: string; grant_id: string }>();
   if (!connection) {
     return reject();
+  }
+  if (payload.action === "delegate") {
+    const grant = await sql(
+      c,
+      "SELECT subject,grant_id,expires FROM active_delegations WHERE agent=? AND fingerprint=? AND origin=?",
+      agent,
+      fingerprint,
+      origin
+    ).first<{ subject: string; grant_id: string; expires: number }>();
+    if (!grant) {
+      return reject();
+    }
+    return identityToken(
+      c,
+      grant.subject,
+      `agent:origin:${origin}`,
+      { act: { sub: connection.subject }, grant: grant.grant_id },
+      grant.expires
+    );
   }
   return identityToken(c, connection.subject, `agent:origin:${origin}`, {
     grant: connection.grant_id,

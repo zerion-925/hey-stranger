@@ -40,6 +40,13 @@ export function createAgent(provider: string, key: JWK) {
     return post<T>("prove", { proof });
   }
   return {
+    actForOwner: async (appOrigin: string) => {
+      const result = await prove<{ id_token: string }>({
+        action: "delegate",
+        origin: origin(appOrigin),
+      });
+      return result.id_token;
+    },
     claimLink: () =>
       prove<{ url: string; fingerprint: string }>({ action: "claim" }),
     prepareKey: () =>

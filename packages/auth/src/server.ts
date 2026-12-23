@@ -2,7 +2,8 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { type Config, config } from "./protocol.js";
 
 type Options = Config & { authorizationCheck?: "offline" | "required" };
-function verifier(options: Options, agent: boolean) {
+function verifier(options: Options, kind: "human" | "agent" | "delegated") {
+  const agent = kind !== "human";
   const { issuer, audience: target, appOrigin } = config(options);
   const audience = agent ? `agent:${target}` : target;
   const keys = createRemoteJWKSet(new URL("/.well-known/jwks.json", issuer), {
@@ -22,8 +23,10 @@ function verifier(options: Options, agent: boolean) {
     if (
       payload.aud !== audience ||
       typeof payload.sub !== "string" ||
-      !(agent ? agentSubject : humanSubject).test(payload.sub) ||
-      payload.act !== undefined ||
+      !(kind === "agent" ? agentSubject : humanSubject).test(payload.sub) ||
+      (kind === "delegated"
+        ? !validActor(payload.act)
+        : payload.act !== undefined) ||
       typeof payload.jti !== "string" ||
       !payload.jti ||
       typeof payload.iat !== "number" ||
@@ -63,16 +66,39 @@ const humanSubject = /^human:[A-Za-z0-9_-]+$/u;
 const agentSubject = /^agent:[A-Za-z0-9_-]+$/u;
 
 export function createStrangerVerifier(options: Options) {
-  const verify = verifier(options, false);
+  const verify = verifier(options, "human");
   return async (token: string) => {
     const { id, ...identity } = await verify(token);
     return { ...identity, userId: id };
   };
 }
 export function createAgentVerifier(options: Config) {
-  const verify = verifier(options, true);
+  const verify = verifier(options, "agent");
   return async (token: string) => {
     const { id, ...identity } = await verify(token);
     return { ...identity, agentId: id };
+  };
+}
+
+function validActor(actor: unknown): actor is { sub: string } {
+  return (
+    !!actor &&
+    typeof actor === "object" &&
+    Object.keys(actor).length === 1 &&
+    "sub" in actor &&
+    typeof actor.sub === "string" &&
+    agentSubject.test(actor.sub)
+  );
+}
+
+export function createDelegationVerifier(options: Config) {
+  const verify = verifier(options, "delegated");
+  return async (token: string) => {
+    const { id, ...identity } = await verify(token);
+    const actor = identity.claims.act;
+    if (!validActor(actor)) {
+      throw new Error("Invalid delegated actor");
+    }
+    return { ...identity, agentId: actor.sub, userId: id };
   };
 }

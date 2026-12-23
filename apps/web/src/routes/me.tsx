@@ -4,11 +4,16 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../client";
 import { Access } from "../components/access";
 
-import { AgentSettings, type OwnedAgent } from "../components/agent-settings";
+import {
+  AgentSettings,
+  type Delegation,
+  type OwnedAgent,
+} from "../components/agent-settings";
 
 interface Profile {
   agents: OwnedAgent[];
   apps: { origin: string; share_name: number }[];
+  delegations: Delegation[];
   name: string | null;
   sessions: { id: string; current: number; created: number }[];
 }
@@ -85,7 +90,15 @@ function Settings() {
             <>
               <h3>Claimed agents</h3>
               {data.agents.map((agent) => (
-                <AgentSettings agent={agent} key={agent.id} reload={load} />
+                <AgentSettings
+                  agent={agent}
+                  grants={data.delegations.filter(
+                    (grant) => grant.agent === agent.id
+                  )}
+                  key={agent.id}
+                  origins={data.apps.map((app) => app.origin)}
+                  reload={load}
+                />
               ))}
             </>
           )}
