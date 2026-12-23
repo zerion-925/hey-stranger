@@ -15,6 +15,8 @@
     "run_worker_first": [
       "/",
       "/*.md",
+      "/scripts/agent.mjs",
+      "/openapi.json",
       "/llms.txt",
       "/llms-full.txt",
       "/robots.txt",

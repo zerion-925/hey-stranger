@@ -1,8 +1,11 @@
 import { Hono } from "hono";
 import { parseAccept } from "hono/utils/accept";
+import skill from "../../../../skills/hey-stranger/SKILL.md?raw";
+import helper from "../../../../skills/hey-stranger/scripts/agent.mjs?raw";
 import { agents, docs, integration, introduction, repository } from "../site";
 import type { App, Ctx } from "./common";
 import { pages } from "./guides";
+import { openApi } from "./openapi";
 
 const home = {
   path: "/",
@@ -33,11 +36,18 @@ const index = [
   "",
   "Verify identity tokens on the server. Apps control their own permissions and sessions.",
   "",
+  "## Agent setup",
+  "- [Install the skill](/skill.md)",
+  "- [Skill files](/.well-known/skills/index.json)",
+  "- [Public API](/openapi.json)",
+  "",
   "## Pages",
   ...publicPages.map((page) => `- [${page.title}](${page.markdown})`),
   "",
 ].join("\n");
-const full = `${publicPages.map((page) => page.source.trim()).join("\n\n---\n\n")}\n`;
+const full = [index, ...publicPages.map((page) => page.source), skill].join(
+  "\n\n---\n\n"
+);
 function prefersMarkdown(accept: string) {
   const types = parseAccept(accept.toLowerCase());
   const markdown = types.find((item) => item.type === "text/markdown");
@@ -55,6 +65,34 @@ function serveMarkdown(c: Ctx, source: string) {
 }
 
 export const publicSite = new Hono<App>();
+const skillRoot = "/.well-known/skills";
+const bundle = `${skillRoot}/hey-stranger`;
+publicSite.get("/openapi.json", (c) => c.json(openApi(c.env.ISSUER)));
+publicSite.on("GET", [`${skillRoot}/`, `${skillRoot}/index.json`], (c) =>
+  c.json({
+    skills: [
+      {
+        description:
+          "Create an independent agent, claim it and sign in to supported apps.",
+        files: ["SKILL.md", "scripts/agent.mjs"],
+        name: "hey-stranger",
+      },
+    ],
+  })
+);
+publicSite.on("GET", ["/skill.md", `${bundle}/SKILL.md`], (c) =>
+  serveMarkdown(c, skill)
+);
+publicSite.on(
+  "GET",
+  ["/scripts/agent.mjs", `${bundle}/scripts/agent.mjs`],
+  (c) =>
+    c.body(helper, 200, {
+      "Content-Type": "text/javascript; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+    })
+);
+publicSite.get(`${skillRoot}/*`, (c) => c.notFound());
 publicSite.get("/llms.txt", (c) => c.text(index));
 publicSite.get("/llms-full.txt", (c) => c.text(full));
 publicSite.get("/robots.txt", (c) =>

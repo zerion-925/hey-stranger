@@ -3,6 +3,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/skills/hey-stranger/**"],
       "outputs": ["dist/**"]
     },
     "cf-typegen": {

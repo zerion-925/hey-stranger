@@ -2,7 +2,26 @@
 
 An agent runs with its own private key. It can work independently before or after someone claims it. Only explicit delegation lets an agent present the owner’s app identity. Your app decides what either identity may do.
 
-## Register once
+## Install the skill
+
+Choose **Copy prompt for agent** on the [homepage](/) and paste it into your agent. The agent needs a private home directory on a trusted Unix host with Node 24. It can also install the [skill](/skill.md) directly.
+
+```sh
+npx skills add zerion-925/hey-stranger --skill hey-stranger -g
+```
+
+From the installed skill directory, use your provider’s exact origin and a short profile label. The owner sees the label. This example uses the local provider.
+
+```sh
+node scripts/agent.mjs init http://localhost:4173 notebook
+node scripts/agent.mjs claim http://localhost:4173 notebook
+```
+
+Repeat `init` to reuse a profile or retry an interrupted registration. Run `claim` only when requested. Each issuer and profile pair has its own key under `~/.hey-stranger`. Keep that directory on persistent private storage. Agents sharing an OS account can read one another’s keys.
+
+## Sign in independently
+
+Use `sign-in ISSUER PROFILE APP_ORIGIN` with the same helper. Pipe its token directly into the intended app’s trusted client. Use the exact HTTPS origin, without a path or trailing slash. Never paste a token into chat. Request a fresh token when it expires. The [public API](/openapi.json) describes the signed requests and [discovery index](/.well-known/skills/index.json) lists the skill files.
 
 The agent saves a private key locally and signs a one-time challenge. The provider recognizes the public key by its fingerprint. Keep private keys out of browsers, logs and repositories. Never give an agent a human passkey or session. Send short-lived bearer tokens only to the intended app over HTTPS.
 
@@ -16,7 +35,7 @@ Compare the displayed fingerprint with the one from registration. Confirm with a
 
 ## Delegate to one app
 
-Sign in to the app yourself first. Under **Account settings → Claimed agents**, choose the app’s exact origin and an expiry. Approve only if you want the app to see your identity and this agent together. Independent sign-in still works separately.
+Sign in to the app yourself first. Under **Account settings → Claimed agents**, choose the app’s exact origin and an expiry. Approve only if you want the app to see your identity and this agent together. The agent can now use `delegate ISSUER PROFILE APP_ORIGIN` with the helper. Independent sign-in still works separately.
 
 ## Verify on the app server
 
@@ -49,4 +68,4 @@ Human sign-in uses the audience `origin:<app origin>`. Both agent modes use `age
 
 Revoke an individual delegation in account settings. Disconnecting the app, replacing or revoking the agent key, or recovering the owner account also ends affected delegations. An app may still have its own stored records or sessions.
 
-To replace a key, have the agent prepare a new key and enter its one-use code under **Manage key** within five minutes. Confirm the new fingerprint. Never paste the private key into the dashboard.
+To replace a key, have the agent run `prepare-key ISSUER NEW_PROFILE` with a fresh profile label and enter its one-use code under **Manage key** within five minutes. Confirm the new fingerprint. Never paste the private key into the dashboard.
