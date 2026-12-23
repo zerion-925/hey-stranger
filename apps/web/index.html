@@ -55,8 +55,44 @@
     <link href="/favicon.svg" rel="icon" type="image/svg+xml">
     <title>hey stranger</title>
   </head>
-  <body>
+  <body class="shell">
+    <header class="topbar">
+      <div class="bar-inner">
+        <a class="brand" href="/"
+          ><img alt="" height="32" src="/favicon.svg" width="32">hey stranger</a
+        >
+        <nav aria-label="Main">
+          <a href="/docs"
+            ><svg aria-hidden="true"><use href="/icons.svg#book" /></svg>Docs</a
+          >
+          <a
+            aria-label="GitHub"
+            href="https://github.com/zerion-925/hey-stranger"
+            ><svg aria-hidden="true"><use href="/icons.svg#github" /></svg
+            ><span>GitHub</span></a
+          >
+          <button hidden id="theme" type="button">
+            <span class="dark:hidden"
+              ><svg aria-hidden="true"><use href="/icons.svg#moon" /></svg
+              ><span class="sr-only">Use dark theme</span></span
+            >
+            <span class="hidden dark:block"
+              ><svg aria-hidden="true"><use href="/icons.svg#sun" /></svg
+              ><span class="sr-only">Use light theme</span></span
+            >
+          </button>
+        </nav>
+      </div>
+    </header>
     <div id="root"></div>
+    <footer class="site-footer">
+      <nav aria-label="Policies">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/guidelines">Acceptable use</a>
+        <a href="mailto:support@hey-stranger.xyz">Support</a>
+      </nav>
+    </footer>
     <script src="/src/main.tsx" type="module"></script>
   </body>
 </html>

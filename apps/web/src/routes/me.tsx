@@ -45,9 +45,9 @@ function Settings() {
     }
   }
   return (
-    <div className="controls grid gap-6 break-words">
-      <h2 className="text-3xl font-bold">your account</h2>
-      <p role="status">{message}</p>
+    <div className="controls settings grid gap-4 break-words">
+      <h1 className="auth-title">Account settings</h1>
+      {!!message && <p role="status">{message}</p>}
       {!data && message.length > 0 && (
         <Access onReady={() => location.reload()} />
       )}
@@ -71,12 +71,13 @@ function Settings() {
             </label>
             <Button>Save name</Button>
           </form>
-          <h3>Connected apps</h3>
+          <h2>Connected apps</h2>
+          {data.apps.length === 0 && <p>No connected apps</p>}
           {data.apps.map((a) => (
-            <div key={a.origin}>
+            <div className="app-row" key={a.origin}>
               <p>
-                {a.origin} · ID
-                {a.share_name ? " + name" : ""}
+                <bdi>{a.origin}</bdi>
+                {a.share_name ? " · Name shared" : ""}
               </p>
               <Button
                 onClick={() => change("disconnect", a.origin)}
@@ -88,7 +89,7 @@ function Settings() {
           ))}
           {data.agents.length > 0 && (
             <>
-              <h3>Claimed agents</h3>
+              <h2>Claimed agents</h2>
               {data.agents.map((agent) => (
                 <AgentSettings
                   agent={agent}
@@ -102,7 +103,7 @@ function Settings() {
               ))}
             </>
           )}
-          <h3>Sessions</h3>
+          <h2>Sessions</h2>
           {data.sessions.map((s) => (
             <Button
               key={s.id}
@@ -115,13 +116,13 @@ function Settings() {
                 : new Date(s.created * 1000).toLocaleString()}
             </Button>
           ))}
-          <Button onClick={() => change("end", "all")}>
+          <Button onClick={() => change("end", "all")} variant="outline">
             Sign out everywhere
           </Button>
-          <a className="underline" href="/">
+          <a className="text-link" href="/">
             Passkeys and recovery codes
           </a>
-          <details>
+          <details className="deletion">
             <summary>Delete account</summary>
             <p>
               All passkeys, app identities and claimed agents will be lost. This
@@ -136,13 +137,16 @@ function Settings() {
                 );
               }}
             >
-              <input
-                aria-label="Type DELETE"
-                name="confirm"
-                pattern="DELETE"
-                placeholder="Type DELETE"
-                required
-              />
+              <label>
+                Type DELETE to confirm
+                <input
+                  aria-label="Type DELETE"
+                  name="confirm"
+                  pattern="DELETE"
+                  placeholder="Type DELETE"
+                  required
+                />
+              </label>
               <Button variant="destructive">Delete permanently</Button>
             </form>
           </details>

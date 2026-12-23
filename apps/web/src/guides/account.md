@@ -8,7 +8,7 @@ Under **Manage passkeys**, add a passkey on another device or password manager. 
 
 ## Recover access
 
-Choose **Recover account**. Enter one unused code and register a replacement passkey. Starting recovery consumes that code even if you cancel. Finishing recovery replaces all passkeys, provider sessions and recovery codes. Your app IDs stay the same. Save the new codes.
+Choose [Use a recovery code](/recover). Enter one unused code and register a replacement passkey. Starting recovery consumes that code even if you cancel. Finishing recovery replaces all passkeys, provider sessions and recovery codes. Your app IDs stay the same. Save the new codes.
 
 ## Control your account
 

@@ -1,0 +1,57 @@
+<svg
+  fill="#fffdf4"
+  stroke="#19191b"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  stroke-width="4.5"
+  viewBox="0 0 220 164"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title>Stranger in a red beanie</title>
+  <ellipse cx="109" cy="152" fill="#19191b" rx="66" ry="6" stroke="none" />
+  <g transform="rotate(-6 106 87)">
+    <path
+      d="M49 89Q48 31 104 31Q158 31 158 89L161 120Q163 133 171 141Q155 157 135 145Q124 138 115 147Q104 156 90 146Q81 139 69 145Q49 156 34 140Q48 127 49 89Z"
+    />
+    <path
+      d="M52 91Q43 116 25 103Q15 95 20 87Q24 81 30 87L27 76Q26 68 32 68Q39 67 40 78Q45 59 52 68Q56 71 53 81"
+    />
+    <path
+      d="M146 107Q160 113 170 100Q181 85 188 96Q194 105 182 117Q170 130 154 126"
+    />
+    <path d="M54 53Q54 7 102 7Q143 7 151 53" fill="#ff593e" />
+    <path
+      d="M102 9Q77 13 75 41M103 9Q126 13 129 44"
+      fill="none"
+      stroke-width="3"
+    />
+    <path
+      d="M45 48Q46 38 104 38Q160 38 161 48L161 62Q161 68 151 66Q102 58 54 66Q44 68 44 61Z"
+      fill="#ff593e"
+    />
+    <path
+      d="m56 50-1 12m12-14-1 13m12-15-1 14m12-14 0 13m11-14v13m11-13v14m11-13 1 13m10-12 1 13m10-11 2 13"
+      stroke-width="2.6"
+    />
+    <rect
+      height="22"
+      rx="3"
+      stroke-width="3"
+      transform="rotate(4 122 53)"
+      width="24"
+      x="110"
+      y="42"
+    />
+    <path d="M119 51v4m7-4v4" stroke-width="3.5" />
+    <g fill="#19191b" stroke="none">
+      <ellipse cx="95" cy="91" rx="5.8" ry="10.5" />
+      <ellipse cx="131" cy="91" rx="5.8" ry="10.5" />
+    </g>
+    <path d="M106 103q6 9 14 0" fill="none" stroke-width="3.6" />
+    <path
+      d="m80 102 4-5m2 7 4-5m45 4 4-5m2 6 4-5"
+      stroke="#ff593e"
+      stroke-width="3"
+    />
+  </g>
+</svg>

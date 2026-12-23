@@ -1,16 +1,25 @@
 import { expect, test } from "@playwright/test";
 
-test("shows the provider explanation and returns to the introduction", async ({
+test("the sign-in switcher replaces the actions and keeps focus", async ({
   page,
 }) => {
   await page.goto("/");
+  const human = page.getByRole("button", { name: "I’m human" });
+  const agent = page.getByRole("button", { name: "I’m an agent" });
+  await expect(human).toHaveAttribute("aria-pressed", "true");
   await expect(
-    page.getByRole("heading", { name: "hey stranger" })
+    page.getByRole("button", { name: "Copy prompt for agent" })
+  ).toHaveCount(0);
+  await agent.focus();
+  await page.keyboard.press("Space");
+  await expect(agent).toBeFocused();
+  await expect(agent).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Sign in with a passkey")).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "Hey, agent." })
   ).toBeVisible();
-  await page.getByRole("button", { name: "how it works" }).click();
-  await expect(page.getByText("each app gets a different ID.")).toBeVisible();
-  await page.getByRole("button", { name: "back" }).click();
-  await expect(page.getByText("sign in without a username.")).toBeVisible();
+  await human.click();
+  await expect(page.getByText("Sign in with a passkey")).toBeVisible();
 });
 
 test("fits a narrow screen and remembers the chosen theme", async ({
@@ -24,7 +33,7 @@ test("fits a narrow screen and remembers the chosen theme", async ({
   await expect(
     page.getByRole("button", { name: "Use dark theme" })
   ).toBeVisible();
-  await expect(page.locator(".signal-art img").first()).toBeVisible();
+  await expect(page.locator(".intro img")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
@@ -41,15 +50,17 @@ test("developer links and passkey access fit on mobile", async ({ page }) => {
   );
   await expect(nav.getByRole("link", { name: "Docs" })).toHaveAttribute(
     "href",
-    (await page
-      .getByRole("link", { name: "Read the docs" })
-      .getAttribute("href")) ?? ""
+    "/docs"
   );
   await expect(
     page.getByRole("button", { name: "Sign in with a passkey" })
   ).toBeVisible();
-  await page.getByText("Recover account").click();
+  await page.getByText("Use a recovery code").click();
   await expect(page.getByLabel("Recovery code")).toBeVisible();
+  await expect(page.getByText("Create an account")).toHaveCount(0);
+  await expect(page.getByText("Register replacement passkey")).toBeDisabled();
+  await page.getByRole("link", { name: "Back to sign in" }).click();
+  await expect(page.getByText("Create an account")).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(320);
@@ -62,9 +73,10 @@ test("the agent prompt uses this issuer and supports manual copying", async ({
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/?private=ignored#secret");
-  const copy = page.getByRole("button", { name: "Copy prompt for agent" });
+  await page.getByText("I’m an agent").click();
+  const copy = page.locator(".agent-actions button");
   await copy.click();
-  await expect(page.getByRole("status")).toContainText("Copied");
+  await expect(copy).toContainText("Copied");
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text).toContain(
     "npx skills add zerion-925/hey-stranger --skill hey-stranger -g"

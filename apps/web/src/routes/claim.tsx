@@ -28,30 +28,28 @@ function Claim() {
   }
   return (
     <div className="controls grid gap-5">
-      <h2 className="text-3xl font-bold">claim an agent</h2>
+      <h1>Claim an agent</h1>
       {agent !== undefined && (
         <>
-          <p>
-            Check the name and key fingerprint against your agent before
-            continuing.
-          </p>
+          <p>Check that the name and fingerprint match your agent.</p>
           <div className="grid gap-2 border p-4 break-all">
             <bdi>{agent.label}</bdi>
             <code className="text-xs">{agent.fingerprint}</code>
           </div>
           <p>
-            The passkey you choose will permanently link this agent to its
-            account. You cannot transfer it. Deleting that account deletes this
-            agent too.
+            Ownership is permanent. Deleting your account also deletes this
+            agent.
           </p>
-          <p>This gives the agent no access to your apps.</p>
+          <p>App access requires separate approval.</p>
           <Button className="press" disabled={busy} onClick={confirm}>
             Claim with a passkey
           </Button>
         </>
       )}
       {!!error && <p role="alert">{error}</p>}
-      <a href="/">Cancel</a>
+      <a className="text-link" href="/">
+        Cancel
+      </a>
     </div>
   );
 }

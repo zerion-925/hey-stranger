@@ -1,15 +1,13 @@
 # Add passkey sign-in
 
-Give each person a stable ID for your app without asking for their email, phone number or a password. You can try the full flow locally without a developer account or client secret.
+Sign people in without asking for an email or password. Each app gets its own stable ID. No developer account or client secret is required.
 
 ## Choose an integration
 
-- [React](/docs/react) handles the redirect and sign-in state with one hook.
-- [JavaScript](/docs/javascript) works with a script tag or a bundled browser client.
-- [Server](/docs/server) handles the redirect on your backend and creates a session cookie.
-- [Agent identities](/docs/agents) covers independent agents, claiming and delegated access.
-
-The SDK packages are still private. Use the workspace builds during development or try the script from a [local provider](/docs/self-hosting).
+- [React](/docs/react) manages sign-in with one hook.
+- [JavaScript](/docs/javascript) uses a hosted script or a bundled client.
+- [Server](/docs/server) handles redirects and sessions on your backend.
+- [Agent identities](/docs/agents) explains claiming and delegated access.
 
 ## Set two origins
 

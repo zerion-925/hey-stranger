@@ -1,0 +1,30 @@
+<svg
+  fill="#fffdf4"
+  stroke="#19191b"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  stroke-width="4.5"
+  viewBox="0 0 220 164"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title>Waving robot</title>
+  <ellipse cx="110" cy="152" fill="#19191b" rx="68" ry="6" stroke="none" />
+  <path d="M66 149q3-39 41-39t45 39Z" fill="#ff593e" />
+  <path d="M95 120v16h26v-16M74 138v11m65-11v11" />
+  <g transform="rotate(5 111 79)">
+    <path d="m114 48 5-28" />
+    <circle cx="120" cy="15" fill="#ff593e" r="10" />
+    <rect fill="#ff593e" height="37" rx="11" width="146" x="38" y="63" />
+    <rect height="84" rx="28" width="120" x="51" y="38" />
+    <rect fill="#19191b" height="53" rx="19" width="98" x="62" y="53" />
+    <path d="M92 70v14m37-14v14" stroke="#fffdf4" stroke-width="10" />
+    <path d="M105 87q5 6 11 0" fill="none" stroke="#fffdf4" stroke-width="3" />
+    <path d="M125 114h14" stroke-width="3" />
+  </g>
+  <path d="m65 140-25-16" stroke-width="17" />
+  <path d="m65 140-25-16" stroke-width="8" />
+  <path
+    d="M24 131q-20-8-10-28l9 12 10-7-9-12q20-3 22 15 3 21-22 20Z"
+    fill="#ff593e"
+  />
+</svg>
