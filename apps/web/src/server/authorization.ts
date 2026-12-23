@@ -115,13 +115,14 @@ authorization.post("/api/authorize", async (c) => {
   if (decision === "allow") {
     await sql(
       c,
-      "INSERT INTO connections(account,origin,subject,grant_id,share_name,share_email) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM sessions WHERE id=?) ON CONFLICT(account,origin) DO UPDATE SET grant_id=coalesce(grant_id,excluded.grant_id),share_name=excluded.share_name,share_email=excluded.share_email",
+      "INSERT INTO connections(account,origin,subject,grant_id,share_name,share_email) SELECT ?,?,?,?,coalesce(name=?,0),coalesce(email=?,0) FROM accounts WHERE id=? AND EXISTS(SELECT 1 FROM sessions WHERE id=?) ON CONFLICT(account,origin) DO UPDATE SET grant_id=coalesce(grant_id,excluded.grant_id),share_name=excluded.share_name,share_email=excluded.share_email",
       s.account,
       origin,
       secret(),
       secret(),
-      Number(!!name && share?.name === name),
-      Number(!!email && share?.email === email),
+      share?.name === name ? name : null,
+      share?.email === email ? email : null,
+      s.account,
       s.id
     ).run();
   }
