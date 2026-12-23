@@ -19,12 +19,14 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
   });
   await page.goto("/");
   await page.getByText("Create an account").click();
+  const recovery =
+    (await page.getByLabel("Recovery codes").inputValue()).split("\n")[0] ?? "";
   await page.getByText("I saved my codes").click();
   const issuer = new URL(page.url()).origin;
   await page.route("https://*.example/auth/callback**", (route) =>
     route.fulfill({ body: "ok" })
   );
-  async function authorize(origin: string, allow: boolean) {
+  async function authorize(origin: string, allow: boolean, withName = false) {
     const verifier = randomBytes(32).toString("base64url");
     const redirect = `${origin}/auth/callback`;
     const state = randomBytes(16).toString("hex");
@@ -32,9 +34,13 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
       code_challenge: createHash("sha256").update(verifier).digest("base64url"),
       code_challenge_method: "S256",
       redirect_uri: redirect,
+      scope: withName ? "name email" : "",
       state,
     });
     await page.goto(`${issuer}/authorize?${params}`);
+    if (withName) {
+      await page.getByText("Share name", { exact: false }).click();
+    }
     if (allow) {
       await page.getByText("Allow", { exact: true }).click();
     }
@@ -66,9 +72,32 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
       headers: { Authorization: `Bearer ${token.id_token}`, Origin: origin },
     });
     expect(check.status()).toBe(200);
+    expect(payload.name).toBe(withName ? "River" : undefined);
+    expect(payload.email).toBeUndefined();
     return payload.sub;
   }
   const a = await authorize("https://a.example", true);
   expect(await authorize("https://a.example", false)).toBe(a);
   expect(await authorize("https://b.example", true)).not.toBe(a);
+
+  await page.goto(`${issuer}/me`);
+  await page.getByLabel("Display name").fill("River");
+  await page.getByText("Save name").click();
+  await expect(page.getByRole("status")).toHaveText("Saved.");
+  expect(await authorize("https://a.example", true, true)).toBe(a);
+  await page.goto(`${issuer}/me`);
+  await page.getByText("Disconnect").first().click();
+  await expect(page.getByText("Disconnect")).toHaveCount(1);
+  await page.getByText("Sign out everywhere").click();
+  await page.waitForURL(`${issuer}/`);
+  await page.goto(`${issuer}/recover`);
+  await page.getByLabel("Recovery code").fill(recovery);
+  await page.getByText("Register replacement passkey").click();
+  await page.getByText("I saved my codes").click();
+  expect(await authorize("https://a.example", true)).toBe(a);
+  await page.goto(`${issuer}/me`);
+  await page.getByText("Delete account").click();
+  await page.getByLabel("Type DELETE").fill("DELETE");
+  await page.getByText("Delete permanently").click();
+  await expect(page.getByText("Create an account")).toBeVisible();
 });
