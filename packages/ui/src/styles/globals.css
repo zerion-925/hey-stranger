@@ -276,7 +276,7 @@
     font-size: 1.1rem;
   }
   .wordmark {
-    width: min(43vw, 10.5rem);
+    width: min(40vw, 10.5rem);
   }
 }
 @media (max-width: 365px) {
