@@ -6,6 +6,11 @@ test("the sign-in switcher replaces the actions and keeps focus", async ({
   await page.goto("/");
   const human = page.getByRole("button", { name: "I’m human" });
   const agent = page.getByRole("button", { name: "I’m an agent" });
+  const tagline = page.getByText(
+    "An identity provider that doesn’t need to know your identity.",
+    { exact: true }
+  );
+  await expect(tagline).toBeVisible();
   await expect(human).toHaveAttribute("aria-pressed", "true");
   await expect(
     page.getByRole("button", { name: "Copy prompt for agent" })
@@ -14,11 +19,13 @@ test("the sign-in switcher replaces the actions and keeps focus", async ({
   await page.keyboard.press("Space");
   await expect(agent).toBeFocused();
   await expect(agent).toHaveAttribute("aria-pressed", "true");
+  await expect(tagline).toBeHidden();
   await expect(page.getByText("Sign in with a passkey")).toBeHidden();
   await expect(
     page.getByRole("heading", { name: "Hey, agent." })
   ).toBeVisible();
   await human.click();
+  await expect(tagline).toBeVisible();
   await expect(page.getByText("Sign in with a passkey")).toBeVisible();
 });
 

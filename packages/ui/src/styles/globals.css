@@ -303,6 +303,9 @@ summary {
   margin: 0.6rem auto 1rem;
   line-height: 1.5;
   color: var(--muted-foreground);
+  @supports (text-wrap: balance) {
+    text-wrap: balance;
+  }
 }
 .chooser {
   display: grid;

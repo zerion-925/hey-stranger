@@ -60,7 +60,7 @@ function Home() {
             width="220"
           />
           <h1>{agent ? agents.headline : introduction.headline}</h1>
-          <p>{agent ? agents.description : introduction.explanation}</p>
+          <p>{agent ? agents.description : introduction.summary}</p>
         </div>
         <fieldset aria-label="Sign-in method" className="chooser">
           <button
