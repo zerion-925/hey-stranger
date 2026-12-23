@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Bot, Check, Copy, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Access } from "../components/access";
-import { agentPrompt, agents, introduction } from "../site";
+import { agentPrompt } from "../site";
 
 function AgentSetup() {
   const [status, setStatus] = useState<"copied" | "manual">();
@@ -40,9 +40,10 @@ function AgentSetup() {
           />
         </label>
       )}
-      <Button asChild variant="outline">
-        <a href="/docs/agents">How agent sign-in works</a>
-      </Button>
+      <p>
+        Paste the prompt into your agent, then open the private link it sends
+        back.
+      </p>
     </div>
   );
 }
@@ -58,8 +59,7 @@ function Auth() {
           src={agent ? "/agent.svg" : "/stranger.svg"}
           width="220"
         />
-        <h1>{agent ? agents.headline : introduction.headline}</h1>
-        <p>{agent ? agents.description : introduction.summary}</p>
+        <h1>{agent ? "Hey, agent." : "Hey, stranger."}</h1>
       </div>
       <fieldset aria-label="Sign-in method" className="chooser">
         <button

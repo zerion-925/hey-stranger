@@ -8,7 +8,7 @@
   margin: auto;
 }
 .pitch,
-.quickstart {
+.examples {
   min-width: 0;
 }
 .mascots {
@@ -16,7 +16,7 @@
   margin: 0 0 1.5rem -1rem;
 }
 .mascots img {
-  width: 7.5rem;
+  width: 6rem;
 }
 .mascots img + img {
   margin-left: -1.25rem;
@@ -41,77 +41,85 @@
   display: flex;
   gap: 0.75rem;
 }
-.start [data-slot="button"] {
-  min-height: 3rem;
-  padding-inline: 1.4rem;
+.examples details {
+  border-top: 1px solid var(--border);
+}
+.examples details:last-of-type {
+  border-bottom: 1px solid var(--border);
+}
+.examples summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 1.05rem;
   font-size: 1rem;
-  border-radius: 0.75rem;
+  font-weight: 660;
+  list-style: none;
 }
-.home .integrations {
-  gap: 0 1rem;
-  justify-content: start;
-  padding: 0;
-  margin-top: 1.5rem;
+.examples summary::-webkit-details-marker {
+  display: none;
 }
-.quickstart {
-  color: #faf9f5;
-  counter-reset: steps;
+.examples summary::after {
+  font-size: 1.25rem;
+  font-weight: 450;
+  line-height: 1;
+  content: "+";
+}
+.examples details[open] summary::after {
+  content: "−";
+}
+.snippet {
+  position: relative;
   background: #19191c;
   border: 1px solid #353539;
-  border-radius: 1.25rem;
+  border-radius: 0.75rem;
 }
-.quickstart li {
-  padding: 0.5rem 1.25rem 1rem;
-  counter-increment: steps;
-}
-.quickstart li + li {
-  border-top: 1px solid #39393d;
-}
-.quickstart li > div,
-.quickstart h2,
-.quickstart button {
-  display: flex;
-  gap: 0.65rem;
-  align-items: center;
-}
-.quickstart h2 {
-  font-weight: 650;
-}
-.quickstart h2::before {
-  font: 0.875rem var(--mono);
-  color: #ff8372;
-  content: counter(steps, decimal-leading-zero);
-}
-.quickstart button {
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  margin: 0 -0.75rem 0 auto;
-  font-size: 0.8125rem;
-  color: #cccbd0;
-}
-.quickstart .expand {
-  margin: 0;
-  color: #ff9b89;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-.quickstart button:hover {
-  color: #fff;
-}
-.quickstart svg {
-  width: 1.1rem;
-  height: 1.1rem;
-}
-.quickstart pre {
-  margin-top: 0.35rem;
-  font: 0.8125rem / 1.55 var(--mono);
+.snippet pre {
+  padding: 1rem 2.5rem 1rem 1rem;
+  font: 0.8125rem / 1.65 var(--mono);
   color: #dedde2;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-.quickstart code {
+.snippet code {
   font: inherit;
+}
+.snippet button {
+  position: absolute;
+  top: 0.25rem;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 0.8125rem;
+  color: #dedde2;
+}
+.snippet button span:not(:empty) {
+  padding: 0.35rem;
+  background: #19191c;
+}
+.snippet svg {
+  width: 1rem;
+  height: 1rem;
+}
+.examples details > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.examples details:not(:first-child) .snippet {
+  margin-bottom: 1rem;
+}
+.home .integrations {
+  gap: 0 1.25rem;
+  justify-content: start;
+  padding: 0;
+  margin-top: 1rem;
 }
 @media (max-width: 920px) {
   .home {
@@ -121,19 +129,20 @@
 }
 @media (max-width: 640px) {
   .home {
-    padding-block: 1.25rem 2.5rem;
+    gap: 1.5rem;
+    padding-block: 1rem 2rem;
   }
   .pitch h1 {
-    font-size: clamp(2.125rem, 9.8vw, 3rem);
+    font-size: clamp(1.95rem, 8.8vw, 2.75rem);
   }
   .mascots {
     margin-bottom: 1rem;
   }
   .mascots img {
-    width: 6rem;
+    width: 4.6rem;
   }
   .pitch p {
-    margin: 1rem 0 1.25rem;
+    margin: 0.8rem 0 1.1rem;
     font-size: 1rem;
   }
   .home .integrations {
@@ -145,13 +154,12 @@
     flex-direction: column;
     gap: 0.3rem;
   }
-  .quickstart li {
-    padding-inline: 1rem;
-  }
-  .quickstart h2 {
+  .examples summary {
+    padding-block: 0.9rem;
     font-size: 0.9375rem;
   }
-  .quickstart pre {
+  .snippet pre {
+    padding: 0.875rem 2.375rem 0.875rem 0.875rem;
     font-size: 0.75rem;
   }
 }

@@ -3,13 +3,7 @@ export const docs = "/docs";
 export const introduction = {
   explanation:
     "Add passkey sign-in to your app without a developer account, API keys or client secrets.",
-  headline: "Hey, stranger.",
   summary: "An identity provider that doesn’t need to know your identity.",
-};
-export const agents = {
-  description:
-    "Send this prompt to your agent. It’ll return a private claim link.",
-  headline: "Hey, agent.",
 };
 
 export function agentPrompt(issuer: string) {
@@ -22,7 +16,9 @@ export function quickstart(issuer: string) {
     {
       code: `${script}
 <button onclick="HeyStranger.signIn()">Sign in</button>`,
-      title: "Add a sign-in button",
+      label: "Add a sign-in button",
+      lang: "html",
+      name: "JavaScript",
     },
     {
       code: `${script}
@@ -44,8 +40,9 @@ export function quickstart(issuer: string) {
     result.href = "/"
   }
 </script>`,
-      expandable: true,
-      title: "Serve this at /auth/callback",
+      label: "Handle /auth/callback",
+      lang: "html",
+      name: "Callback",
     },
     {
       code: `import { createStrangerVerifier }
@@ -59,7 +56,9 @@ export async function identify(token) {
   const { userId } = await verify(token)
   return userId
 }`,
-      title: "Verify the bearer token at /api/session",
+      label: "Verify the token on your server",
+      lang: "js",
+      name: "Server",
     },
-  ];
+  ] as const;
 }

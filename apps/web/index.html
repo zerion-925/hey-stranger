@@ -13,6 +13,13 @@
     (() => {
       const key = "hey-stranger.theme";
       const root = document.documentElement;
+      if (
+        ["auth", "authorize", "me", "recover", "claim"].includes(
+          location.pathname.split("/")[1]
+        )
+      ) {
+        root.classList.add("account-page");
+      }
       const media = matchMedia("(prefers-color-scheme: dark)");
       let theme = "system";
       try {
