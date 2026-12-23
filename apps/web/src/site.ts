@@ -26,21 +26,30 @@ export function quickstart(issuer: string) {
     },
     {
       code: `${script}
-<a href="/">Back to app</a>
+<a id="result">Signing in…</a>
 <script type="module">
-  await HeyStranger.ready
-  const { identity } = HeyStranger.getIdentity()
-  if (identity) await fetch("/api/session", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + identity.token }
-  })
+  const result = document.querySelector("#result")
+  try {
+    await HeyStranger.ready
+    const { identity } = HeyStranger.getIdentity()
+    if (!identity) throw new Error()
+    const res = await fetch("/api/session", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + identity.token }
+    })
+    if (!res.ok) throw new Error()
+    location.replace("/")
+  } catch {
+    result.textContent = "Sign-in failed. Try again"
+    result.href = "/"
+  }
 </script>`,
+      expandable: true,
       title: "Serve this at /auth/callback",
     },
     {
-      code: `import {
-  createStrangerVerifier
-} from "@hey-stranger/auth/server"
+      code: `import { createStrangerVerifier }
+  from "@hey-stranger/auth/server"
 
 const verify = createStrangerVerifier({
   issuer: "${issuer}",

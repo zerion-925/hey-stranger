@@ -90,6 +90,12 @@
   font-size: 0.8125rem;
   color: #cccbd0;
 }
+.quickstart .expand {
+  margin: 0;
+  color: #ff9b89;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
 .quickstart button:hover {
   color: #fff;
 }

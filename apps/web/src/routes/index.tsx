@@ -5,13 +5,23 @@ import { useState } from "react";
 import { introduction, quickstart } from "../site";
 import "../home.css";
 
-function Step({ title, code }: { title: string; code: string }) {
+function Step({
+  title,
+  code,
+  expandable,
+}: {
+  title: string;
+  code: string;
+  expandable?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(!expandable);
   const [status, setStatus] = useState("");
   async function copy() {
     try {
       await navigator.clipboard.writeText(code);
       setStatus("Copied");
     } catch {
+      setExpanded(true);
       setStatus("Select the code to copy");
     }
     setTimeout(() => setStatus(""), 2500);
@@ -33,9 +43,19 @@ function Step({ title, code }: { title: string; code: string }) {
           )}
         </button>
       </div>
-      <pre>
+      <pre hidden={!expanded}>
         <code>{code}</code>
       </pre>
+      {!!expandable && (
+        <button
+          aria-expanded={expanded}
+          className="expand"
+          onClick={() => setExpanded(!expanded)}
+          type="button"
+        >
+          {expanded ? "Hide callback code" : "Show callback code"}
+        </button>
+      )}
     </li>
   );
 }

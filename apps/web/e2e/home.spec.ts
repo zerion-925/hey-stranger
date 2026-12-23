@@ -125,6 +125,9 @@ test("the homepage example signs in from a separate app origin", async ({
   await page.goto("/");
   const issuer = new URL(page.url()).origin;
   const steps = page.getByRole("list", { name: "JavaScript quickstart" });
+  await steps.getByRole("button", { name: "Show callback code" }).click();
+  await expect(steps.locator("code").nth(1)).toBeVisible();
+  await expect(steps.locator("code")).toHaveCount(3);
   const [login, callback, server] = await steps
     .locator("code")
     .allTextContents();
@@ -144,7 +147,12 @@ test("the homepage example signs in from a separate app origin", async ({
       transport: "internal",
     },
   });
+  let accept = false;
   const app = createServer((req, res) => {
+    if (req.url === "/api/session") {
+      res.writeHead(accept ? 204 : 401).end();
+      return;
+    }
     res.writeHead(200, { "Content-Type": "text/html" });
     res.end(req.url === "/" ? login : callback);
   });
@@ -160,9 +168,19 @@ test("the homepage example signs in from a separate app origin", async ({
     await page.getByRole("button", { exact: true, name: "Sign in" }).click();
     await page.getByText("Create an account").click();
     await page.getByText("I saved my codes").click();
-    const session = page.waitForRequest(`${appOrigin}/api/session`);
+    await page.getByText("Deny", { exact: true }).click();
+    const retry = page.getByRole("link", { name: "Sign-in failed. Try again" });
+    await retry.click();
+    await page.getByRole("button", { exact: true, name: "Sign in" }).click();
     await page.getByText("Allow", { exact: true }).click();
+    await retry.click();
+    accept = true;
+    const session = page.waitForRequest(`${appOrigin}/api/session`);
+    await page.getByRole("button", { exact: true, name: "Sign in" }).click();
     const request = await session;
+    await expect(
+      page.getByRole("button", { exact: true, name: "Sign in" })
+    ).toBeVisible();
     expect(request.method()).toBe("POST");
     const token =
       request.headers().authorization?.slice("Bearer ".length) ?? "";
