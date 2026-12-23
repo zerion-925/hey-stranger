@@ -4,8 +4,15 @@ import { useCallback, useRef, useState } from "react";
 import { api } from "../client";
 import { Access } from "../components/access";
 
+interface Consent {
+  email?: string;
+  name?: string;
+  origin: string;
+  redirect?: string;
+}
 function Authorize() {
-  const [origin, setOrigin] = useState("");
+  const [consent, setConsent] = useState<Consent | undefined>(undefined);
+  const share = useRef<Record<string, string>>({});
   const [error, setError] = useState(false);
   const started = useRef(false);
   const [request] = useState(() =>
@@ -18,14 +25,15 @@ function Authorize() {
       }
       started.current = true;
       try {
-        const result = await api<{ origin: string; redirect?: string }>(
-          "authorize",
-          { ...request, decision }
-        );
+        const result = await api<Consent>("authorize", {
+          ...request,
+          decision,
+          share: share.current,
+        });
         if (result.redirect) {
           location.replace(result.redirect);
         } else {
-          setOrigin(result.origin);
+          setConsent(result);
         }
       } catch {
         setError(true);
@@ -42,12 +50,28 @@ function Authorize() {
   }
   return (
     <div className="controls grid gap-4">
-      {origin.length > 0 ? (
+      {consent === undefined ? (
+        <Access onReady={submit} />
+      ) : (
         <>
           <h2 className="text-2xl">
-            Connect to <bdi className="break-all">{origin}</bdi>?
+            Connect to <bdi className="break-all">{consent.origin}</bdi>?
           </h2>
           <p>This app will receive a stable ID unique to this origin.</p>
+          {(["name", "email"] as const).map((field) => {
+            const value = consent[field];
+            return value ? (
+              <label key={field}>
+                <input
+                  onChange={(e) => {
+                    share.current[field] = e.target.checked ? value : "";
+                  }}
+                  type="checkbox"
+                />{" "}
+                Share {field} · {value}
+              </label>
+            ) : null;
+          })}
           <Button className="press" onClick={() => submit("allow")}>
             Allow
           </Button>
@@ -55,8 +79,6 @@ function Authorize() {
             Deny
           </Button>
         </>
-      ) : (
-        <Access onReady={submit} />
       )}
     </div>
   );

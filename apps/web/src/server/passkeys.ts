@@ -248,8 +248,9 @@ passkeys.post("/finish", async (c) => {
             sql(c, "DELETE FROM passkeys WHERE account=?", account),
             sql(c, "DELETE FROM sessions WHERE account=?", account),
             sql(c, "DELETE FROM challenges WHERE account=?", account),
+            sql(c, "DELETE FROM verification WHERE account=?", account),
           ]
-        : [sql(c, "INSERT INTO accounts VALUES(?)", account)]),
+        : [sql(c, "INSERT INTO accounts(id) VALUES(?)", account)]),
       credential,
       ...next.statements,
       sql(

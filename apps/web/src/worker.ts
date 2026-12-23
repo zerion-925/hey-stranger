@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { account } from "./server/account";
 import { authorization } from "./server/authorization";
 import { type App, reject } from "./server/common";
 import { passkeys } from "./server/passkeys";
@@ -24,6 +25,7 @@ app.use("/api/*", async (c, next) => {
   await next();
 });
 app.route("/api", passkeys);
+app.route("/api", account);
 app.route("/", authorization);
 app.all("/api/*", (c) => c.notFound());
 app.all("*", (c) => c.env.ASSETS.fetch(c.req.raw));

@@ -100,6 +100,9 @@ export function Access({ onReady }: { onReady?: () => void } = {}) {
             </>
           ) : (
             <>
+              <a className="underline" href="/me">
+                Account settings
+              </a>
               <Button onClick={() => run("list")}>Manage passkeys</Button>
               {keys.length > 0 && (
                 <>

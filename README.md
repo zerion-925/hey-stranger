@@ -28,3 +28,7 @@ pnpm build
 pnpm --filter @hey-stranger/web exec playwright install chromium
 pnpm test:e2e
 ```
+
+## Account settings
+
+Open `/me` after signing in. Sensitive changes require a passkey sign-in within the last five minutes. Email is optional. To enable it, configure `MAIL_ENDPOINT` and `MAIL_TOKEN` as server secrets. The HTTPS endpoint receives a bearer-authenticated JSON POST with `to` and `url`. Deliver the URL unchanged and return a 2xx status. Keep verification URLs out of logs. Links expire in 15 minutes and require the matching signed-in account.

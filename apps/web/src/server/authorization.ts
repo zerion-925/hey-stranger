@@ -83,6 +83,8 @@ authorization.post("/api/authorize", async (c) => {
     code_challenge: challenge,
     code_challenge_method: method,
     decision,
+    scope,
+    share,
   } = await c.req.json().catch(reject);
   const origin = callback(redirect);
   if (
@@ -101,39 +103,57 @@ authorization.post("/api/authorize", async (c) => {
     target.searchParams.set("error", "access_denied");
     return c.json({ redirect: target.href });
   }
+  const profile =
+    (await sql(
+      c,
+      "SELECT name,email FROM accounts WHERE id=?",
+      s.account
+    ).first<{ name: string | null; email: string | null }>()) ?? reject();
+  const fields = String(scope).split(" ");
+  const name = fields.includes("name") ? profile.name : null;
+  const email = fields.includes("email") ? profile.email : null;
   if (decision === "allow") {
     await sql(
       c,
-      "INSERT INTO connections(account,origin,subject,grant_id) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM sessions WHERE id=?) ON CONFLICT(account,origin) DO UPDATE SET grant_id=coalesce(grant_id,excluded.grant_id)",
+      "INSERT INTO connections(account,origin,subject,grant_id,share_name,share_email) SELECT ?,?,?,?,coalesce(name=?,0),coalesce(email=?,0) FROM accounts WHERE id=? AND EXISTS(SELECT 1 FROM sessions WHERE id=?) ON CONFLICT(account,origin) DO UPDATE SET grant_id=coalesce(grant_id,excluded.grant_id),share_name=excluded.share_name,share_email=excluded.share_email",
       s.account,
       origin,
       secret(),
       secret(),
+      share?.name === name ? name : null,
+      share?.email === email ? email : null,
+      s.account,
       s.id
     ).run();
   }
   const grant = await sql(
     c,
-    "SELECT subject,grant_id FROM connections WHERE account=? AND origin=? AND grant_id IS NOT NULL",
+    "SELECT * FROM connections WHERE account=? AND origin=? AND grant_id IS NOT NULL",
     s.account,
     origin
   ).first<Code>();
-  if (!grant) {
-    return c.json({ origin });
+  if (
+    !grant ||
+    (decision !== "allow" &&
+      ((name && !grant.share_name) || (email && !grant.share_email)))
+  ) {
+    return c.json({ email, name, origin });
   }
   const code = secret();
   await c.env.DB.batch([
     sql(c, "DELETE FROM codes WHERE expires<=?", now()),
     sql(
       c,
-      "INSERT INTO codes VALUES(?,?,?,?,?,?,?)",
+      "INSERT INTO codes VALUES(?,?,?,?,?,?,?,?,?)",
       await hash(code),
       grant.grant_id,
       s.id,
       grant.subject,
       redirect,
       challenge,
-      now() + 120
+      now() + 120,
+      name ? grant.share_name : 0,
+      email ? grant.share_email : 0
     ),
   ]);
   target.searchParams.set("code", code);
@@ -142,6 +162,8 @@ authorization.post("/api/authorize", async (c) => {
 
 interface Code {
   grant_id: string;
+  share_email: number;
+  share_name: number;
   subject: string;
 }
 async function exchange(c: Ctx) {
@@ -163,28 +185,36 @@ async function exchange(c: Ctx) {
   );
   const consumed = await sql(
     c,
-    "DELETE FROM codes WHERE hash=? AND redirect=? AND challenge=? AND expires>? RETURNING subject,session,grant_id",
+    "DELETE FROM codes WHERE hash=? AND redirect=? AND challenge=? AND expires>? RETURNING *",
     await hash(body.code),
     redirect,
     challenge,
     now()
-  ).first<{ subject: string; session: string; grant_id: string }>();
+  ).first<Code & { session: string }>();
   if (!consumed) {
     return reject();
   }
   const connection = await sql(
     c,
-    "SELECT subject,grant_id FROM connections JOIN sessions USING(account) WHERE subject=? AND origin=? AND grant_id IS NOT NULL AND sessions.id=? AND expires>?",
+    "SELECT subject,grant_id,name,email,share_name,share_email FROM connections JOIN sessions USING(account) JOIN accounts ON accounts.id=connections.account WHERE subject=? AND origin=? AND grant_id IS NOT NULL AND sessions.id=? AND expires>?",
     consumed.subject,
     origin,
     consumed.session,
     now()
-  ).first<Code>();
+  ).first<Code & { name: string | null; email: string | null }>();
   if (!connection || connection.grant_id !== consumed.grant_id) {
     return reject();
   }
   const { current, kid } = await signingKeys(c);
-  const token = await new SignJWT({ grant: connection.grant_id })
+  const token = await new SignJWT({
+    grant: connection.grant_id,
+    ...(connection.name && connection.share_name && consumed.share_name
+      ? { name: connection.name }
+      : {}),
+    ...(connection.email && connection.share_email && consumed.share_email
+      ? { email: connection.email, email_verified: true }
+      : {}),
+  })
     .setProtectedHeader({ alg: "ES256", kid })
     .setIssuer(c.env.ISSUER)
     .setSubject(connection.subject)
