@@ -5,25 +5,20 @@ import { api } from "../client";
 import { Access } from "../components/access";
 
 interface Profile {
-  apps: { origin: string; share_email: number; share_name: number }[];
-  email: string | null;
-  mail: boolean;
+  apps: { origin: string; share_name: number }[];
   name: string | null;
   sessions: { id: string; current: number; created: number }[];
 }
 function Settings() {
   const [data, setData] = useState<Profile | undefined>(undefined);
   const [message, setMessage] = useState("");
-  const [token, setToken] = useState(() =>
-    new URLSearchParams(location.hash.slice(1)).get("verify")
-  );
   const load = useCallback(async () => setData(await api<Profile>("me")), []);
   useEffect(() => {
     load().catch(() => setMessage("Sign in to view settings."));
   }, [load]);
   async function change(action: string, value: string) {
     try {
-      const result = await api<{ sent?: boolean }>("me", { action, value });
+      await api("me", { action, value });
       if (
         action === "delete" ||
         (action === "end" &&
@@ -33,15 +28,7 @@ function Settings() {
         location.replace("/");
         return;
       }
-      if (action === "verify") {
-        setToken(null);
-        history.replaceState(null, "", "/me");
-      }
-      setMessage(
-        result.sent
-          ? "Check your inbox. The link expires in 15 minutes."
-          : "Saved."
-      );
+      setMessage("Saved.");
       await load();
     } catch {
       setMessage(
@@ -58,11 +45,6 @@ function Settings() {
       )}
       {data !== undefined && (
         <>
-          {token !== null && (
-            <Button onClick={() => change("verify", token)}>
-              Verify email
-            </Button>
-          )}
           <form
             className="grid gap-2"
             onSubmit={(e) => {
@@ -81,39 +63,11 @@ function Settings() {
             </label>
             <Button>Save name</Button>
           </form>
-          {!!data.email && (
-            <Button onClick={() => change("email", "")}>
-              Remove {data.email}
-            </Button>
-          )}
-          {data.mail === true && (
-            <form
-              className="grid gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                change(
-                  "email",
-                  String(new FormData(e.currentTarget).get("email"))
-                );
-              }}
-            >
-              <label>
-                Optional email{" "}
-                <input
-                  className="border p-2"
-                  name="email"
-                  required
-                  type="email"
-                />
-              </label>
-              <Button>Send verification link</Button>
-            </form>
-          )}
           <h3>Connected apps</h3>
           {data.apps.map((a) => (
             <div key={a.origin}>
               <p>
-                {a.origin} · ID {a.share_email ? " + email" : ""}
+                {a.origin} · ID
                 {a.share_name ? " + name" : ""}
               </p>
               <Button

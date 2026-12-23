@@ -34,7 +34,7 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
       code_challenge: createHash("sha256").update(verifier).digest("base64url"),
       code_challenge_method: "S256",
       redirect_uri: redirect,
-      scope: withName ? "name email" : "",
+      scope: withName ? "name" : "",
       state,
     });
     await page.goto(`${issuer}/authorize?${params}`);
@@ -73,7 +73,6 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
     });
     expect(check.status()).toBe(200);
     expect(payload.name).toBe(withName ? "River" : undefined);
-    expect(payload.email).toBeUndefined();
     return payload.sub;
   }
   const a = await authorize("https://a.example", true);
