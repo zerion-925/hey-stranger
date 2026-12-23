@@ -6,6 +6,8 @@ import { type App, reject } from "./server/common";
 import { guides } from "./server/guides";
 import { passkeys } from "./server/passkeys";
 
+import { publicSite } from "./server/public-pages";
+
 const app = new Hono<App>();
 app.get("/api/health", (c) => c.json({ status: "ok" }));
 app.use("/api/*", async (c, next) => {
@@ -31,6 +33,7 @@ app.all("/agent/*", (c) => c.notFound());
 app.route("/api", passkeys);
 app.route("/api", account);
 app.route("/", authorization);
+app.route("/", publicSite);
 app.route("/", guides);
 app.all("/api/*", (c) => c.notFound());
 app.all("*", async (c) => {

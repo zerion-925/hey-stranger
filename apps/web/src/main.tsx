@@ -28,3 +28,31 @@ if (root) {
       );
   }
 }
+
+const copy = document.querySelector<HTMLButtonElement>("#copy-guide");
+if (copy && navigator.clipboard) {
+  copy.hidden = false;
+  copy.setAttribute("aria-live", "polite");
+  copy.onclick = async () => {
+    copy.disabled = true;
+    try {
+      const response = await fetch(`${location.pathname}.md`);
+      if (
+        !(
+          response.ok &&
+          response.headers.get("Content-Type")?.startsWith("text/markdown")
+        )
+      ) {
+        throw new Error("Markdown unavailable");
+      }
+      await navigator.clipboard.writeText(await response.text());
+      copy.textContent = "Copied";
+    } catch {
+      copy.textContent = "Use the Markdown link";
+    }
+    setTimeout(() => {
+      copy.textContent = "Copy as Markdown";
+      copy.disabled = false;
+    }, 2000);
+  };
+}
