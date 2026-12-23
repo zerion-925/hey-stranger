@@ -11,7 +11,7 @@ export function Access() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [code, setCode] = useState("");
-  const [codes, setCodes] = useState<string[]>();
+  const [codes, setCodes] = useState<string[] | undefined>(undefined);
   const [keys, setKeys] = useState<Key[]>([]);
   useEffect(() => {
     api<{ active: boolean }>("session")

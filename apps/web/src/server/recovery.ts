@@ -9,15 +9,18 @@ import {
   sql,
 } from "./common";
 
-export async function rotate(c: Ctx, account: string) {
+export async function rotate(c: Ctx, account: string, sessionId?: string) {
   const codes = Array.from({ length: 10 }, () => secret().slice(0, 40));
   const inserts = await Promise.all(
     codes.map(async (code) =>
       sql(
         c,
-        "INSERT INTO recovery(hash,account) VALUES(?,?)",
+        sessionId
+          ? "INSERT INTO recovery(hash,account) VALUES(?,(SELECT account FROM sessions WHERE account=? AND id=? AND expires>unixepoch()))"
+          : "INSERT INTO recovery(hash,account) VALUES(?,?)",
         await hash(code),
-        account
+        account,
+        ...(sessionId ? [sessionId] : [])
       )
     )
   );
@@ -51,9 +54,10 @@ keys.post("/keys", async (c) => {
   if (label === undefined) {
     const removed = await sql(
       c,
-      "DELETE FROM passkeys WHERE id=? AND account=? AND (SELECT count(*) FROM passkeys WHERE account=?)>1",
+      "DELETE FROM passkeys WHERE id=? AND account=? AND EXISTS (SELECT 1 FROM sessions WHERE id=?) AND (SELECT count(*) FROM passkeys WHERE account=?)>1",
       id,
       s.account,
+      s.id,
       s.account
     ).run();
     if (!removed.meta.changes) {
@@ -75,7 +79,7 @@ keys.post("/keys", async (c) => {
 });
 keys.post("/codes", async (c) => {
   const s = await requireSession(c, true);
-  const next = await rotate(c, s.account);
+  const next = await rotate(c, s.account, s.id);
   await c.env.DB.batch(next.statements);
   return c.json({ codes: next.codes });
 });
