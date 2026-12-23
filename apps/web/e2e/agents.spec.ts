@@ -180,7 +180,7 @@ test("claiming needs a passkey, preserves IDs and never allows a transfer", asyn
       transport: "internal",
     },
   });
-  await page.goto("/");
+  await page.goto("/auth");
   await page.getByText("Create an account").click();
   await page.getByText("I saved my codes").click();
   await page.goto(link.url);
@@ -218,7 +218,7 @@ test("claiming needs a passkey, preserves IDs and never allows a transfer", asyn
   await page.getByText("Delete account").click();
   await page.getByLabel("Type DELETE").fill("DELETE");
   await page.getByText("Delete permanently").click();
-  await page.waitForURL(`${issuer}/`);
+  await page.waitForURL(`${issuer}/auth`);
   await expect(verify(next)).rejects.toThrow();
   await expect(run("sign-in", "New", appOrigin)).rejects.toThrow();
 });
@@ -247,7 +247,7 @@ test("delegation requires separate approval for a connected app and ends on revo
       transport: "internal",
     },
   });
-  await page.goto("/");
+  await page.goto("/auth");
   await page.getByText("Create an account").click();
   await page.getByText("I saved my codes").click();
   await page.goto(JSON.parse(await run("claim", "Research")).url);

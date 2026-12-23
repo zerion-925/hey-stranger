@@ -17,7 +17,7 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
       transport: "internal",
     },
   });
-  await page.goto("/");
+  await page.goto("/auth");
   await page.getByText("Create an account").click();
   const recovery =
     (await page.getByLabel("Recovery codes").inputValue()).split("\n")[0] ?? "";
@@ -88,7 +88,7 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
   await page.getByText("Disconnect").first().click();
   await expect(page.getByText("Disconnect")).toHaveCount(1);
   await page.getByText("Sign out everywhere").click();
-  await page.waitForURL(`${issuer}/`);
+  await page.waitForURL(`${issuer}/auth`);
   await page.goto(`${issuer}/recover`);
   await page.getByLabel("Recovery code").fill(recovery);
   await page.getByText("Register replacement passkey").click();

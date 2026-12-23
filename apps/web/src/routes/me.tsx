@@ -33,7 +33,7 @@ function Settings() {
           (value === "all" ||
             data?.sessions.some((s) => s.id === value && s.current)))
       ) {
-        location.replace("/");
+        location.replace("/auth");
         return;
       }
       setMessage("Saved.");
@@ -119,7 +119,7 @@ function Settings() {
           <Button onClick={() => change("end", "all")} variant="outline">
             Sign out everywhere
           </Button>
-          <a className="text-link" href="/">
+          <a className="text-link" href="/auth">
             Passkeys and recovery codes
           </a>
           <details className="deletion">

@@ -195,8 +195,10 @@
   font-size: 0.875rem;
   color: var(--muted-foreground);
 }
-.integrations {
-  padding: 0 var(--gutter);
+.account-link {
+  padding-inline: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
 }
 .integrations a {
   font-weight: 620;
@@ -303,6 +305,9 @@ summary {
   margin: 0.6rem auto 1rem;
   line-height: 1.5;
   color: var(--muted-foreground);
+  @supports (text-wrap: balance) {
+    text-wrap: balance;
+  }
 }
 .chooser {
   display: grid;
@@ -329,8 +334,7 @@ summary {
   box-shadow: 0 1px 4px #0002;
 }
 .welcome:has(> div:not([hidden]) .codes) :is(.intro, .chooser),
-.controls:has(.codes, .recovery) .auth-title,
-.welcome:has(> div:not([hidden]) :is(.codes, .key-row)) + .integrations {
+.controls:has(.codes, .recovery) .auth-title {
   display: none;
 }
 .access,
@@ -421,8 +425,14 @@ summary {
     min-height: 4.2rem;
   }
   .bar-inner nav {
-    gap: 1.2rem;
+    gap: 1rem;
     font-size: 0.875rem;
+  }
+  .account-link {
+    justify-content: center;
+    width: 40px;
+    margin-right: -0.65rem;
+    border: none;
   }
   .bar-inner nav a span {
     display: none;
@@ -441,10 +451,6 @@ summary {
   .site-footer nav {
     gap: 0 1.1rem;
     font-size: 0.8125rem;
-  }
-  .integrations span {
-    width: 100%;
-    text-align: center;
   }
   .site-footer {
     padding-block: 0 max(0.75rem, env(safe-area-inset-bottom));
@@ -468,7 +474,7 @@ summary {
     font-size: clamp(0.6875rem, 3.4vw, 0.78rem);
   }
   .bar-inner nav {
-    gap: 1rem;
+    gap: 0.7rem;
   }
   .bar-inner nav a:first-child svg {
     display: none;

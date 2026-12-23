@@ -1,6 +1,6 @@
 # Passkeys and recovery
 
-Choose **Create an account** on the provider homepage. Save all ten single-use recovery codes somewhere secure and offline. They appear only once. Losing every passkey and every unused code permanently locks you out.
+Choose **Create an account** on the [sign-in page](/auth). Save all ten single-use recovery codes somewhere secure and offline. They appear only once. Losing every passkey and every unused code permanently locks you out.
 
 ## Keep a backup
 

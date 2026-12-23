@@ -1,102 +1,100 @@
 import { Button } from "@hey-stranger/ui/components/button";
 import { createFileRoute } from "@tanstack/react-router";
-import { Bot, Check, Copy, UserRound } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { Access } from "../components/access";
-import { agentPrompt, agents, introduction } from "../site";
+import { introduction, quickstart } from "../site";
+import "../home.css";
 
-function AgentSetup() {
-  const [status, setStatus] = useState<"copied" | "manual">();
-  const prompt = agentPrompt(location.origin);
+function Step({
+  title,
+  code,
+  expandable,
+}: {
+  title: string;
+  code: string;
+  expandable?: boolean;
+}) {
+  const [expanded, setExpanded] = useState(!expandable);
+  const [status, setStatus] = useState("");
   async function copy() {
     try {
-      await navigator.clipboard.writeText(prompt);
-      setStatus("copied");
+      await navigator.clipboard.writeText(code);
+      setStatus("Copied");
     } catch {
-      setStatus("manual");
+      setExpanded(true);
+      setStatus("Select the code to copy");
     }
+    setTimeout(() => setStatus(""), 2500);
   }
   return (
-    <div className="agent-actions grid gap-3">
-      <Button className="press" onClick={copy}>
-        {status === "copied" ? (
-          <Check aria-hidden="true" />
-        ) : (
-          <Copy aria-hidden="true" />
-        )}
-        <span aria-live="polite">
-          {status === "copied" ? "Copied" : "Copy prompt for agent"}
-        </span>
-      </Button>
-      {status === "manual" && (
-        <label>
-          Copy this prompt
-          <textarea
-            aria-label="Agent prompt"
-            onFocus={(e) => e.target.select()}
-            readOnly
-            rows={6}
-            value={prompt}
-          />
-        </label>
+    <li>
+      <div>
+        <h2>{title}</h2>
+        <button
+          aria-label={`Copy code for ${title}`}
+          onClick={copy}
+          type="button"
+        >
+          <span aria-live="polite">{status}</span>
+          {status === "Copied" ? (
+            <Check aria-hidden="true" />
+          ) : (
+            <Copy aria-hidden="true" />
+          )}
+        </button>
+      </div>
+      <pre hidden={!expanded}>
+        <code>{code}</code>
+      </pre>
+      {!!expandable && (
+        <button
+          aria-expanded={expanded}
+          className="expand"
+          onClick={() => setExpanded(!expanded)}
+          type="button"
+        >
+          {expanded ? "Hide callback code" : "Show callback code"}
+        </button>
       )}
-      <Button asChild variant="outline">
-        <a href="/docs/agents">How agent sign-in works</a>
-      </Button>
-    </div>
+    </li>
   );
 }
 
 function Home() {
-  const [agent, setAgent] = useState(false);
   return (
-    <>
-      <section className="welcome">
-        <div className="intro">
-          <img
-            alt=""
-            height="164"
-            src={agent ? "/agent.svg" : "/stranger.svg"}
-            width="220"
-          />
-          <h1>{agent ? agents.headline : introduction.headline}</h1>
-          <p>{agent ? agents.description : introduction.explanation}</p>
+    <div className="home">
+      <div className="pitch">
+        <div className="mascots">
+          <img alt="" height="164" src="/stranger.svg" width="220" />
+          <img alt="" height="164" src="/agent.svg" width="220" />
         </div>
-        <fieldset aria-label="Sign-in method" className="chooser">
-          <button
-            aria-pressed={!agent}
-            onClick={() => setAgent(false)}
-            type="button"
-          >
-            <UserRound aria-hidden="true" />
-            I’m human
-          </button>
-          <button
-            aria-pressed={agent}
-            onClick={() => setAgent(true)}
-            type="button"
-          >
-            <Bot aria-hidden="true" />
-            I’m an agent
-          </button>
-        </fieldset>
-        <div hidden={agent}>
-          <Access />
+        <h1>{introduction.summary}</h1>
+        <p>{introduction.explanation}</p>
+        <div className="start">
+          <Button asChild className="press">
+            <a href="/docs">Get started</a>
+          </Button>
+          <Button asChild variant="outline">
+            <a href="/docs/self-hosting">Self-host</a>
+          </Button>
         </div>
-        {agent ? <AgentSetup /> : null}
-      </section>
-      <nav aria-label="Developer guides" className="integrations">
-        <span>Build with Hey Stranger</span>
-        {["React", "JavaScript", "Server"].map((name) => (
-          <a href={`/docs/${name.toLowerCase()}`} key={name}>
-            <svg aria-hidden="true">
-              <use href={`/icons.svg#${name.toLowerCase()}`} />
-            </svg>
-            {name}
-          </a>
+        <nav aria-label="Developer guides" className="integrations">
+          {["JavaScript", "React", "Server", "Agents"].map((name) => (
+            <a href={`/docs/${name.toLowerCase()}`} key={name}>
+              <svg aria-hidden="true">
+                <use href={`/icons.svg#${name.toLowerCase()}`} />
+              </svg>
+              {name}
+            </a>
+          ))}
+        </nav>
+      </div>
+      <ol aria-label="JavaScript quickstart" className="quickstart">
+        {quickstart(location.origin).map((step) => (
+          <Step key={step.title} {...step} />
         ))}
-      </nav>
-    </>
+      </ol>
+    </div>
   );
 }
 

@@ -1,0 +1,157 @@
+.home {
+  display: grid;
+  grid-template-columns: 0.85fr 1fr;
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  width: var(--rail);
+  padding: 2rem var(--gutter) 3rem;
+  margin: auto;
+}
+.pitch,
+.quickstart {
+  min-width: 0;
+}
+.mascots {
+  display: flex;
+  margin: 0 0 1.5rem -1rem;
+}
+.mascots img {
+  width: 7.5rem;
+}
+.mascots img + img {
+  margin-left: -1.25rem;
+}
+.pitch h1 {
+  font-size: clamp(2.625rem, 4.1vw, 3.25rem);
+  font-weight: 810;
+  line-height: 1.03;
+  letter-spacing: -0.055em;
+  @supports (text-wrap: balance) {
+    text-wrap: balance;
+  }
+}
+.pitch p {
+  max-width: 25rem;
+  margin: 1.4rem 0 1.8rem;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.start {
+  display: flex;
+  gap: 0.75rem;
+}
+.start [data-slot="button"] {
+  min-height: 3rem;
+  padding-inline: 1.4rem;
+  font-size: 1rem;
+  border-radius: 0.75rem;
+}
+.home .integrations {
+  gap: 0 1rem;
+  justify-content: start;
+  padding: 0;
+  margin-top: 1.5rem;
+}
+.quickstart {
+  color: #faf9f5;
+  counter-reset: steps;
+  background: #19191c;
+  border: 1px solid #353539;
+  border-radius: 1.25rem;
+}
+.quickstart li {
+  padding: 0.5rem 1.25rem 1rem;
+  counter-increment: steps;
+}
+.quickstart li + li {
+  border-top: 1px solid #39393d;
+}
+.quickstart li > div,
+.quickstart h2,
+.quickstart button {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+}
+.quickstart h2 {
+  font-weight: 650;
+}
+.quickstart h2::before {
+  font: 0.875rem var(--mono);
+  color: #ff8372;
+  content: counter(steps, decimal-leading-zero);
+}
+.quickstart button {
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 -0.75rem 0 auto;
+  font-size: 0.8125rem;
+  color: #cccbd0;
+}
+.quickstart .expand {
+  margin: 0;
+  color: #ff9b89;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.quickstart button:hover {
+  color: #fff;
+}
+.quickstart svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.quickstart pre {
+  margin-top: 0.35rem;
+  font: 0.8125rem / 1.55 var(--mono);
+  color: #dedde2;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.quickstart code {
+  font: inherit;
+}
+@media (max-width: 920px) {
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 42rem;
+  }
+}
+@media (max-width: 640px) {
+  .home {
+    padding-block: 1.25rem 2.5rem;
+  }
+  .pitch h1 {
+    font-size: clamp(2.125rem, 9.8vw, 3rem);
+  }
+  .mascots {
+    margin-bottom: 1rem;
+  }
+  .mascots img {
+    width: 6rem;
+  }
+  .pitch p {
+    margin: 1rem 0 1.25rem;
+    font-size: 1rem;
+  }
+  .home .integrations {
+    gap: 0 0.65rem;
+    justify-content: space-between;
+    margin-top: 1rem;
+  }
+  .integrations a {
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .quickstart li {
+    padding-inline: 1rem;
+  }
+  .quickstart h2 {
+    font-size: 0.9375rem;
+  }
+  .quickstart pre {
+    font-size: 0.75rem;
+  }
+}
