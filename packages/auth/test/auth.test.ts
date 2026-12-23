@@ -72,3 +72,37 @@ it("verifies signed identity and rejects wrong audiences, expiry and online revo
     server.close();
   }
 });
+
+it("ignores an exchange completing after sign-out", async () => {
+  const storage = new Map();
+  const url = new URL("https://app.example/auth/callback?code=a&state=s");
+  const { vi } = await import("vitest");
+  const deferred = Promise.withResolvers<Response>();
+  vi.stubGlobal("location", url);
+  vi.stubGlobal("history", { replaceState: vi.fn() });
+  vi.stubGlobal("sessionStorage", {
+    getItem: (k: string) => storage.get(k),
+    removeItem: (k: string) => storage.delete(k),
+    setItem: (k: string, v: string) => storage.set(k, v),
+  });
+  vi.stubGlobal("fetch", () => deferred.promise);
+  try {
+    storage.set(
+      "hey-stranger:https://id.example:pending",
+      JSON.stringify({
+        expires: Date.now() + 10_000,
+        state: "s",
+        verifier: "test",
+      })
+    );
+    const { createStranger } = await import("../src/index");
+    const auth = createStranger("https://id.example");
+    const pending = auth.handleCallback();
+    auth.signOut();
+    deferred.resolve(Response.json({ id_token: "late" }));
+    await pending;
+    expect(storage.size).toBe(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -22,6 +22,7 @@ export function createStranger(issuer: string) {
   const client = config({ appOrigin, issuer });
   const key = `hey-stranger:${issuer}`;
   const pending = `${key}:pending`;
+  const exchanging = `${key}:exchange`;
   const listeners = new Set<() => void>();
   function notify() {
     for (const fn of listeners) {
@@ -29,6 +30,7 @@ export function createStranger(issuer: string) {
     }
   }
   function signOut() {
+    sessionStorage.removeItem(exchanging);
     sessionStorage.removeItem(pending);
     sessionStorage.removeItem(key);
     notify();
@@ -58,6 +60,7 @@ export function createStranger(issuer: string) {
     }
   }
   async function signIn(fields: Fields = {}) {
+    sessionStorage.removeItem(exchanging);
     const bundle = await createPkceBundle();
     sessionStorage.setItem(
       pending,
@@ -81,11 +84,16 @@ export function createStranger(issuer: string) {
       throw new Error("Expired login transaction");
     }
     const code = parseCallback(url, transaction.state);
+    sessionStorage.setItem(exchanging, transaction.state);
     const token = await exchangeCode({
       ...client,
       code,
       verifier: transaction.verifier,
     });
+    if (sessionStorage.getItem(exchanging) !== transaction.state) {
+      return;
+    }
+    sessionStorage.removeItem(exchanging);
     sessionStorage.setItem(key, token);
     notify();
   }
