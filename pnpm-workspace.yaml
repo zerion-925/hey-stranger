@@ -1,0 +1,22 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+catalog:
+  typescript: 7.0.2
+  vitest: 5.0.5
+  wrangler: 4.156.0
+
+minimumReleaseAgeExclude:
+  - knip@6.44.1
+  - lucide-react@1.66.0
+
+onlyBuiltDependencies:
+  - "@biomejs/biome"
+  - esbuild
+  - sharp
+  - workerd

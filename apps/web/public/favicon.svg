@@ -1,0 +1,21 @@
+<svg
+  color="#f8f8f5"
+  height="64"
+  viewBox="0 0 120 120"
+  width="64"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title>hey stranger</title>
+  <rect fill="#101012" height="120" width="120" />
+  <g transform="translate(60 60) scale(0.95) translate(-60 -50)">
+    <path
+      d="M46 6C18 6 4 21 4 45v33l24-19h3c16 0 27-10 27-26H32c2-6 7-10 14-10Z"
+      fill="#ff513e"
+    />
+    <path
+      d="M46 6C18 6 4 21 4 45v33l24-19h3c16 0 27-10 27-26H32c2-6 7-10 14-10Z"
+      fill="currentColor"
+      transform="rotate(180 60 50)"
+    />
+  </g>
+</svg>
