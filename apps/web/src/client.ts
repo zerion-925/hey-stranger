@@ -1,8 +1,19 @@
 import {
+  type PublicKeyCredentialCreationOptionsJSON,
+  type PublicKeyCredentialRequestOptionsJSON,
   startAuthentication,
   startRegistration,
 } from "@simplewebauthn/browser";
-export async function api<T>(path: string, body?: unknown): Promise<T> {
+
+export class RequestError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super("Request failed. Please try again.");
+    this.status = status;
+  }
+}
+
+export async function api<T>(path: string, body?: unknown) {
   const response = await fetch(
     `/api/${path}`,
     body === undefined
@@ -14,25 +25,46 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
         }
   );
   if (!response.ok) {
-    throw new Error("Request failed. Please try again.");
+    throw new RequestError(response.status);
   }
-  return response.json();
+  return response.json() as Promise<T>;
 }
+
+export type Registration = PublicKeyCredentialCreationOptionsJSON;
+type Assertion = PublicKeyCredentialRequestOptionsJSON;
+export interface Result {
+  codes?: string[];
+}
+
+export async function login(username: string) {
+  const options = await api<Registration | Assertion>("options", {
+    purpose: "login",
+    username: username.trim() || undefined,
+  });
+  if ("user" in options) {
+    return options;
+  }
+  const response = await startAuthentication({ optionsJSON: options });
+  await api("finish", { purpose: "login", response });
+}
+
+export async function register(optionsJSON: Registration) {
+  const response = await startRegistration({ optionsJSON });
+  return api<Result>("finish", { purpose: "register", response });
+}
+
 export async function passkey(
-  purpose: "register" | "login" | "add" | "recover" | "claim",
+  purpose: "add" | "recover" | "claim",
   code?: string
 ) {
-  const options = await api<
-    Parameters<typeof startRegistration>[0]["optionsJSON"]
-  >("options", { code, purpose });
+  const options = { code, purpose };
   const response =
-    purpose === "login" || purpose === "claim"
+    purpose === "claim"
       ? await startAuthentication({
-          optionsJSON: {
-            challenge: options.challenge,
-            userVerification: "required",
-          },
+          optionsJSON: await api<Assertion>("options", options),
         })
-      : await startRegistration({ optionsJSON: options });
-  return api<{ codes?: string[] }>("finish", { purpose, response });
+      : await startRegistration({
+          optionsJSON: await api<Registration>("options", options),
+        });
+  return api<Result>("finish", { purpose, response });
 }

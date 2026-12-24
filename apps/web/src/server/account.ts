@@ -12,37 +12,48 @@ import {
 export const account = new Hono<App>();
 account.get("/me", async (c) => {
   const s = await requireSession(c);
-  const [profile, apps, sessions, agents, delegations] = await Promise.all([
-    sql(c, "SELECT name FROM accounts WHERE id=?", s.account).first(),
-    sql(
-      c,
-      "SELECT origin,share_name FROM connections WHERE account=? AND grant_id IS NOT NULL",
-      s.account
-    ).all(),
-    sql(
-      c,
-      "SELECT id,created,id=? AS current FROM sessions WHERE account=? AND expires>? ORDER BY created DESC",
-      s.id,
-      s.account,
-      now()
-    ).all(),
-    sql(
-      c,
-      "SELECT id,label,fingerprint,disabled FROM agents WHERE owner=?",
-      s.account
-    ).all(),
-    sql(
-      c,
-      "SELECT agent,origin,expires FROM delegations JOIN agents ON agent=agents.id WHERE owner=? AND expires>?",
-      s.account,
-      now()
-    ).all(),
-  ]);
+  const [profile, keys, apps, sessions, agents, delegations] =
+    await Promise.all([
+      sql(
+        c,
+        "SELECT username,name FROM accounts WHERE id=?",
+        s.account
+      ).first(),
+      sql(
+        c,
+        "SELECT id,label FROM passkeys WHERE account=? ORDER BY rowid",
+        s.account
+      ).all(),
+      sql(
+        c,
+        "SELECT origin,share_name FROM connections WHERE account=? AND grant_id IS NOT NULL",
+        s.account
+      ).all(),
+      sql(
+        c,
+        "SELECT id,created,id=? AS current FROM sessions WHERE account=? AND expires>? ORDER BY created DESC",
+        s.id,
+        s.account,
+        now()
+      ).all(),
+      sql(
+        c,
+        "SELECT id,label,fingerprint,disabled FROM agents WHERE owner=?",
+        s.account
+      ).all(),
+      sql(
+        c,
+        "SELECT agent,origin,expires FROM delegations JOIN agents ON agent=agents.id WHERE owner=? AND expires>?",
+        s.account,
+        now()
+      ).all(),
+    ]);
   return c.json({
     ...profile,
     agents: agents.results,
     apps: apps.results,
     delegations: delegations.results,
+    keys: keys.results,
     sessions: sessions.results,
   });
 });

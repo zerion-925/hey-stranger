@@ -46,7 +46,7 @@ guides.on(
         html`<a href="${item.path}" aria-current="${item === page ? "page" : "false"}"><svg aria-hidden="true"><use href="/icons.svg#${item.path.split("/")[2] ?? "book"}"></use></svg>${item.title}</a>`
     );
     const body = policy
-      ? html`<main class="book policy"><article>${raw(page.markup)}<footer>Effective December 23, 2026</footer></article></main>`
+      ? html`<main class="book policy"><article>${raw(page.markup)}<footer>Effective December ${page.path === "/privacy" ? "24" : "23"}, 2026</footer></article></main>`
       : html`<main class="book">
       <nav aria-label="Documentation">
         <button type="button" hidden id="guide-menu" aria-controls="guide-links" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#menu"></use></svg>Guides</button>

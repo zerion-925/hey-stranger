@@ -86,6 +86,10 @@ export async function limit(c: Ctx, key: string, max: number) {
     time + 900
   ).first<number>("hits");
   if (!value || value > max) {
-    throw new HTTPException(429, { message: "Try again later" });
+    throw new HTTPException(429, {
+      res: c.text("Try again later", 429, {
+        "Retry-After": String(900 - (time % 900)),
+      }),
+    });
   }
 }

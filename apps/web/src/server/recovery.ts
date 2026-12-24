@@ -33,18 +33,6 @@ export async function rotate(c: Ctx, account: string, sessionId?: string) {
   };
 }
 export const keys = new Hono<App>();
-keys.get("/keys", async (c) => {
-  const s = await requireSession(c);
-  return c.json(
-    (
-      await sql(
-        c,
-        "SELECT id,label FROM passkeys WHERE account=?",
-        s.account
-      ).all()
-    ).results
-  );
-});
 keys.post("/keys", async (c) => {
   const s = await requireSession(c, true);
   const { id, label } = await c.req.json();

@@ -3,19 +3,21 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../client";
 import { Access } from "../components/access";
-
 import {
   AgentSettings,
   type Delegation,
   type OwnedAgent,
 } from "../components/agent-settings";
+import { type Key, Passkeys } from "../components/passkeys";
 
 interface Profile {
   agents: OwnedAgent[];
   apps: { origin: string; share_name: number }[];
   delegations: Delegation[];
+  keys: Key[];
   name: string | null;
   sessions: { id: string; current: number; created: number }[];
+  username: string;
 }
 function Settings() {
   const [data, setData] = useState<Profile | undefined>(undefined);
@@ -53,6 +55,25 @@ function Settings() {
       )}
       {data !== undefined && (
         <>
+          <div className="app-row">
+            <strong>{data.username}</strong>
+            <Button
+              onClick={async () => {
+                try {
+                  await api("logout", {});
+                  location.replace("/auth");
+                } catch {
+                  setMessage("Couldn’t sign out. Try again.");
+                }
+              }}
+              variant="outline"
+            >
+              Sign out
+            </Button>
+          </div>
+          <h2>Passkeys</h2>
+          <Passkeys keys={data.keys} reload={load} />
+          <h2>Profile</h2>
           <form
             className="grid gap-2"
             onSubmit={(e) => {
@@ -119,9 +140,6 @@ function Settings() {
           <Button onClick={() => change("end", "all")} variant="outline">
             Sign out everywhere
           </Button>
-          <a className="text-link" href="/auth">
-            Passkeys and recovery codes
-          </a>
           <details className="deletion">
             <summary>Delete account</summary>
             <p>
