@@ -29,7 +29,7 @@ test("read the guides without scripts or a session", async ({
   await page.getByRole("link", { exact: true, name: "React" }).first().click();
   await page.waitForLoadState("load");
   await expect(page.locator("main")).toHaveCSS("display", "grid");
-  await expect(page.locator("pre.shiki")).toContainText("useStranger");
+  await expect(page.locator("pre.shiki").first()).toContainText("useStranger");
   await expect(
     page.locator("pre.shiki code span[style]").first()
   ).toBeVisible();
@@ -181,8 +181,10 @@ test("discovery serves the reviewed skill and public API from this deployment", 
   );
   expect(Object.keys(spec.paths).sort()).toEqual([
     "/.well-known/jwks.json",
+    "/.well-known/openid-configuration",
     "/agent/challenge",
     "/agent/prove",
+    "/authorize",
     "/session/check",
     "/token",
   ]);
@@ -220,4 +222,40 @@ test("mobile guides and policies share the homepage header and theme", async ({
   await checkPolicy("Privacy");
   await checkPolicy("Terms");
   await checkPolicy("Acceptable use");
+});
+
+test("discovery describes this provider and its public keys", async ({
+  request,
+  baseURL,
+}) => {
+  const response = await request.get("/.well-known/openid-configuration", {
+    headers: { Origin: "https://app.example" },
+  });
+  expect(response.headers()["access-control-allow-origin"]).toBe("*");
+  const metadata = await response.json();
+  expect(metadata).toEqual({
+    authorization_endpoint: `${baseURL}/authorize`,
+    claims_supported: [
+      "iss",
+      "sub",
+      "aud",
+      "iat",
+      "exp",
+      "jti",
+      "grant",
+      "name",
+      "act",
+    ],
+    code_challenge_methods_supported: ["S256"],
+    grant_types_supported: ["authorization_code"],
+    id_token_signing_alg_values_supported: ["ES256"],
+    issuer: baseURL,
+    jwks_uri: `${baseURL}/.well-known/jwks.json`,
+    response_types_supported: ["code"],
+    subject_types_supported: ["pairwise"],
+    token_endpoint: `${baseURL}/token`,
+    token_endpoint_auth_methods_supported: ["none"],
+  });
+  const { keys } = await (await request.get(metadata.jwks_uri)).json();
+  expect(keys[0].alg).toBe(metadata.id_token_signing_alg_values_supported[0]);
 });

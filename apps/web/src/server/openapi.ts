@@ -1,3 +1,5 @@
+import { discovery } from "./discovery";
+
 const string = { type: "string" };
 function object(properties: Record<string, unknown>) {
   return { properties, required: Object.keys(properties), type: "object" };
@@ -37,6 +39,20 @@ export function openApi(issuer: string) {
             400: rejected,
           },
           summary: "Get public verification keys",
+        },
+      },
+      "/.well-known/openid-configuration": {
+        get: {
+          operationId: "discovery",
+          responses: {
+            200: {
+              content: json({ const: discovery(issuer), type: "object" }),
+              description: "Provider metadata",
+            },
+            400: rejected,
+          },
+          summary:
+            "Discover the issuer, endpoints and supported token features",
         },
       },
       "/agent/challenge": {
@@ -87,6 +103,47 @@ export function openApi(issuer: string) {
           summary: "Submit a signed agent action",
         },
       },
+      "/authorize": {
+        get: {
+          description:
+            "Use an exact HTTPS app origin (HTTP allowed on loopback) followed by /auth/callback or /hey-stranger/callback. After approval the browser returns with code and state, or error and state on denial.",
+          operationId: "authorize",
+          parameters: [
+            {
+              in: "query",
+              name: "redirect_uri",
+              required: true,
+              schema: { format: "uri", type: "string" },
+            },
+            {
+              in: "query",
+              name: "state",
+              required: true,
+              schema: { maxLength: 512, minLength: 16, type: "string" },
+            },
+            {
+              in: "query",
+              name: "code_challenge",
+              required: true,
+              schema: { pattern: "^[A-Za-z0-9_-]{43}$", type: "string" },
+            },
+            {
+              in: "query",
+              name: "code_challenge_method",
+              required: true,
+              schema: { const: "S256" },
+            },
+            { in: "query", name: "scope", schema: { enum: ["", "name"] } },
+          ],
+          responses: {
+            200: {
+              content: { "text/html": { schema: string } },
+              description: "Interactive sign-in",
+            },
+          },
+          summary: "Open the passkey sign-in page in a browser",
+        },
+      },
       "/session/check": {
         post: {
           operationId: "checkSession",
@@ -106,7 +163,12 @@ export function openApi(issuer: string) {
             },
             400: rejected,
             401: {
-              content: json(object({ status: { const: "login_required" } })),
+              content: json(
+                object({
+                  reason: { enum: ["invalid_token", "expired", "revoked"] },
+                  status: { const: "login_required" },
+                })
+              ),
               description: "Approval missing or token invalid",
             },
           },

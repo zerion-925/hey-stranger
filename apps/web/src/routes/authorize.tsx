@@ -1,6 +1,7 @@
 import { Button } from "@hey-stranger/ui/components/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
+import { callbackOrigin } from "../callback";
 import { api } from "../client";
 import { Access } from "../components/access";
 
@@ -40,7 +41,8 @@ function Authorize() {
     },
     [request]
   );
-  if (error) {
+  const origin = callbackOrigin(request.redirect_uri);
+  if (error || !origin) {
     return (
       <div className="controls grid gap-3">
         <h1>Can’t sign in</h1>
@@ -52,8 +54,16 @@ function Authorize() {
     <div className="controls grid gap-4">
       {consent === undefined ? (
         <>
-          <h1 className="auth-title">Sign in</h1>
+          <h1 className="auth-title">Sign in to</h1>
+          <bdi className="font-bold break-all">{origin}</bdi>
           <Access onReady={submit} />
+          <button
+            className="text-link"
+            onClick={() => submit("deny")}
+            type="button"
+          >
+            Cancel
+          </button>
         </>
       ) : (
         <>
