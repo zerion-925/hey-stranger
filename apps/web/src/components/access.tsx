@@ -12,6 +12,7 @@ export function Access({
   onReady?: () => void;
   recovery?: boolean;
 } = {}) {
+  const [existing, setExisting] = useState(false);
   const [recovering, setRecovering] = useState(recovery);
   const [active, setActive] = useState<boolean | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -24,9 +25,15 @@ export function Access({
   }, []);
   useEffect(() => {
     api<{ active: boolean }>("session")
-      .then((s) => setActive(s.active))
+      .then((s) => {
+        if (s.active && !onReady && !recovery) {
+          setExisting(true);
+        } else {
+          setActive(s.active);
+        }
+      })
       .catch(() => setError("Unable to check session."));
-  }, []);
+  }, [onReady, recovery]);
   useEffect(() => {
     if (active && !codes) {
       if (onReady) {
@@ -49,6 +56,13 @@ export function Access({
     } finally {
       setBusy(false);
     }
+  }
+  if (existing) {
+    return (
+      <Button asChild className="press w-full">
+        <a href="/me">Account settings</a>
+      </Button>
+    );
   }
   return (
     <fieldset className="access grid min-w-0 gap-3" disabled={busy}>

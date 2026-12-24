@@ -8,6 +8,7 @@ import {
   generateAgentKey,
 } from "../../../skills/hey-stranger/scripts/agent.mjs";
 import app from "../dist/node/worker.js";
+import { setClientIP } from "./client-ip.mjs";
 import { openDatabase } from "./database.mjs";
 
 test("only display names can be shared, with consent", async (t) => {
@@ -192,20 +193,20 @@ test("username lookup shares a budget for existing and new names without blockin
   ).run();
   const now = Date.now();
   t.mock.method(Date, "now", () => now);
-  const options = (username, ip = "192.0.2.1", purpose = "login") =>
-    app.request(
-      `${issuer}/api/options`,
-      {
-        body: JSON.stringify({ purpose, username }),
-        headers: {
-          "Content-Type": "application/json",
-          "cf-connecting-ip": ip,
-          Origin: issuer,
-        },
-        method: "POST",
+  const options = (username, ip = "192.0.2.1", purpose = "login") => {
+    const req = new Request(`${issuer}/api/options`, {
+      body: JSON.stringify({ purpose, username }),
+      headers: {
+        "Content-Type": "application/json",
+        "cf-connecting-ip": "192.0.2.222",
+        Origin: issuer,
+        "X-Real-IP": ip,
       },
-      { DB, ISSUER: issuer }
-    );
+      method: "POST",
+    });
+    setClientIP(req, "127.0.0.1", true);
+    return app.fetch(req, { DB, ISSUER: issuer });
+  };
   assert.equal((await options("riv", undefined, "register")).status, 400);
   await Promise.all(
     ["a", "a b", "@who", "a".repeat(33), true, {}].map(async (invalid) => {
@@ -238,4 +239,15 @@ test("username lookup shares a budget for existing and new names without blockin
   Date.now.mock.mockImplementation(() => now + 901_000);
   assert.equal((await options("river")).status, 200);
   assert.equal(DB.prepare("SELECT count(*) AS n FROM accounts").first("n"), 1);
+});
+
+test("the Node adapter ignores untrusted or ambiguous client addresses", () => {
+  const request = new Request("https://id.example", {
+    headers: { "cf-connecting-ip": "192.0.2.2", "x-real-ip": "192.0.2.3" },
+  });
+  setClientIP(request, "127.0.0.1", false);
+  assert.equal(request.headers.get("cf-connecting-ip"), "127.0.0.1");
+  request.headers.set("x-real-ip", "192.0.2.4, 192.0.2.5");
+  setClientIP(request, "127.0.0.1", true);
+  assert.equal(request.headers.get("cf-connecting-ip"), "127.0.0.1");
 });

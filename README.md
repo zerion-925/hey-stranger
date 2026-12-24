@@ -94,7 +94,7 @@ pnpm build
 pnpm --filter @hey-stranger/web start
 ```
 
-Open `http://localhost:4173`. SQLite migrations run on startup. For production, set `ISSUER` to the exact public HTTPS origin without a trailing slash, configure signing keys and set `DATABASE_PATH` to an absolute path on durable storage outside the static directory. Run a single instance behind an HTTPS reverse proxy. The server listens on 127.0.0.1 at `PORT` (default 4173). Preserve the public Host and Origin headers. The server uses the socket peer for recovery throttling, so clients behind one proxy share the limit. Apply request size and per-client rate limits at the proxy. Exclude credentials, callback queries, cookies and authorization headers from logs.
+Open `http://localhost:4173`. SQLite migrations run on startup. For production, set `ISSUER` to the exact public HTTPS origin without a trailing slash, configure signing keys and set `DATABASE_PATH` to an absolute path on durable storage outside the static directory. Run a single instance behind an HTTPS reverse proxy. The server listens on 127.0.0.1 at `PORT` (default 4173). Preserve the public Host and Origin headers. The server uses the socket peer for rate limits by default. Behind a trusted local proxy, set `TRUST_PROXY=1` for per-client limits only if the proxy overwrites `X-Real-IP` with a single client IP on every request and clients cannot reach the backend directly. Apply request size and per-client rate limits at the proxy. Exclude credentials, callback queries, cookies and authorization headers from logs.
 
 ### Cloudflare Workers and D1
 

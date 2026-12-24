@@ -23,6 +23,11 @@ test("a discoverable credential signs back in, but its ceremony cannot be replay
   await expect(
     page.getByRole("button", { exact: true, name: "Sign out" })
   ).toBeVisible();
+  await page.goto("/auth");
+  await page.getByRole("button", { name: "I’m an agent" }).click();
+  await expect(page.getByText("Copy prompt for agent")).toBeVisible();
+  await page.getByRole("button", { name: "I’m human" }).click();
+  await page.getByRole("link", { name: "Account settings" }).click();
   const req = await finish;
   const result = await page.request.post(req.url(), {
     data: req.postDataJSON(),
@@ -191,4 +196,42 @@ test("a username can only sign in with its own passkey", async ({ page }) => {
   await input.fill(b.toUpperCase());
   await page.getByText("Continue").click();
   await expect(page.getByText(b, { exact: true })).toBeVisible();
+});
+
+test("two pending registrations cannot claim the same username", async ({
+  browser,
+}) => {
+  const name = crypto.randomUUID().slice(0, 16);
+  async function prepare() {
+    const page = await browser.newPage();
+    const client = await page.context().newCDPSession(page);
+    await client.send("WebAuthn.enable");
+    await client.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        automaticPresenceSimulation: true,
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        protocol: "ctap2",
+        transport: "internal",
+      },
+    });
+    await page.goto("/auth");
+    await page.getByLabel("Username", { exact: true }).fill(name);
+    await page.getByText("Continue").click();
+    await expect(page.getByText("Create passkey")).toBeVisible();
+    return page;
+  }
+  const [a, b] = await Promise.all([prepare(), prepare()]);
+  try {
+    await a.getByText("Create passkey").click();
+    await expect(a.getByLabel("Recovery codes")).toBeVisible();
+    await b.getByText("Create passkey").click();
+    await expect(b.getByRole("alert")).toContainText("just taken");
+    expect(await (await b.request.get("/api/session")).json()).toEqual({
+      active: false,
+    });
+  } finally {
+    await Promise.all([a.close(), b.close()]);
+  }
 });

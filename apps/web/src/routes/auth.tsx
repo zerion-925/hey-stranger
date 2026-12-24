@@ -79,13 +79,10 @@ function Auth() {
           I’m an agent
         </button>
       </fieldset>
-      {agent ? (
-        <AgentSetup />
-      ) : (
-        <div>
-          <Access />
-        </div>
-      )}
+      <div hidden={agent}>
+        <Access />
+      </div>
+      {agent ? <AgentSetup /> : null}
     </section>
   );
 }

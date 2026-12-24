@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import app from "../dist/node/worker.js";
+import { setClientIP } from "./client-ip.mjs";
 import { openDatabase } from "./database.mjs";
 
 const issuer = process.env.ISSUER ?? "http://localhost:4173";
@@ -37,9 +38,10 @@ serve({
     }
     incoming.protocol = url.protocol;
     const request = new Request(incoming, req);
-    request.headers.set(
-      "cf-connecting-ip",
-      info.incoming.socket.remoteAddress ?? "local"
+    setClientIP(
+      request,
+      info.incoming.socket.remoteAddress,
+      process.env.TRUST_PROXY === "1"
     );
     return app.fetch(request, env);
   },
