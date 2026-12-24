@@ -14,3 +14,5 @@ function Login() {
   </>
 }
 ```
+
+To use the alternative callback, serve `/hey-stranger/callback` and call `useStranger(issuer, { callbackPath: "/hey-stranger/callback" })` on both pages. Successful sign-in returns to the starting page, including its query and fragment. Use `signIn({ returnTo: "/tasks" })` to choose a local path instead.

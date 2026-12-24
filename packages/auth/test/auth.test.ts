@@ -2,7 +2,12 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { expect, it } from "vitest";
-import { createPkceBundle, createSignInUrl, parseCallback } from "../src/index";
+import {
+  createPkceBundle,
+  createSignInUrl,
+  parseCallback,
+  safeReturnTo,
+} from "../src/index";
 import { createStrangerVerifier } from "../src/server";
 
 it("validates state on success and denial", async () => {
@@ -96,6 +101,7 @@ it("ignores an exchange completing after sign-out", async () => {
     storage.set(
       "hey-stranger:https://id.example:pending",
       JSON.stringify({
+        callbackPath: "/auth/callback",
         expires: Date.now() + 10_000,
         state: "s",
         verifier: "test",
@@ -110,5 +116,52 @@ it("ignores an exchange completing after sign-out", async () => {
     expect(storage.size).toBe(0);
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+it("restricts authorization and parsing to the configured callback", async () => {
+  const config = {
+    appOrigin: "https://app.example",
+    callbackPath: "/hey-stranger/callback",
+    issuer: "https://id.example",
+    ...(await createPkceBundle()),
+  };
+  const url = new URL(createSignInUrl(config));
+  const redirect = url.searchParams.get("redirect_uri");
+  expect(redirect).toBe("https://app.example/hey-stranger/callback");
+  const callback = new URL(`${redirect}?code=ok&state=${config.state}`);
+  expect(parseCallback(callback, config.state, config.callbackPath)).toBe("ok");
+  expect(() => parseCallback(callback, config.state)).toThrow();
+  for (const callbackPath of [
+    "/",
+    "//elsewhere",
+    "/auth/callback?next=/",
+    "/custom",
+  ]) {
+    expect(() => createSignInUrl({ ...config, callbackPath })).toThrow();
+  }
+});
+
+it("preserves local routes and rejects navigation off-site or back to a callback", () => {
+  const route = "/tasks?tag=work%20items#due";
+  expect(safeReturnTo(route)).toBe(route);
+  for (const value of [
+    undefined,
+    2,
+    "",
+    "https://other.example",
+    "javascript:alert(1)",
+    "//other.example",
+    "/\\other.example",
+    "/a/..//other.example",
+    "/%2Fother.example",
+    "/%5cother.example",
+    "/auth/callback?code=x",
+    "/hey-stranger/callback#again",
+    "/foo/../auth/callback/",
+    "/%61uth/callback",
+    "/bad%xx",
+  ]) {
+    expect(safeReturnTo(value)).toBe("/");
   }
 });

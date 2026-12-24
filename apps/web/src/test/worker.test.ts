@@ -56,6 +56,11 @@ it.each([
   "http://app.test/auth/callback",
   "https://app.test/elsewhere",
   "https://app.test/auth/callback#hash",
+  "https://app.test/hey-stranger/callback?next=/",
+  "https://app.test/hey-stranger/callback/",
+  "https://app.test/hey-stranger/callback#hash",
+  "https://app.test/a/../hey-stranger/callback",
+  "https://user@app.test/hey-stranger/callback",
 ])("rejects unsafe redirects %s", async (redirect) => {
   const { callback } = await import("../server/authorization");
   expect(() => callback(redirect)).toThrow();

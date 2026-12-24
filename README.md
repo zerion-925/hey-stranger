@@ -46,7 +46,7 @@ Open `/me` to set an optional display name, disconnect apps, end sessions or del
 
 ## Plain HTML
 
-Serve the same page on `/` and `/auth/callback`. Replace the example issuer with the provider origin. The production build serves both the current script and a versioned script such as `/hey-stranger-0.1.0.js`. A copied script may set `data-issuer` to the trusted provider origin.
+Serve the app at `/auth/callback` or set `data-callback-path="/hey-stranger/callback"` on the script on both pages. Successful browser sign-in returns to the starting page. Choose a different local path with `signIn({ returnTo: "/dashboard" })`. Replace the example issuer with the provider origin. The production build serves both the current script and a versioned script such as `/hey-stranger-0.2.0.js`. A copied script may set `data-issuer` to the trusted provider origin.
 
 ```html
 <button id="login">Sign in</button>
@@ -69,7 +69,7 @@ Users choose a unique pseudonymous username and create a discoverable passkey. R
 
 Download the ten recovery codes once and keep them offline. Add a backup passkey under **Passkeys** in account settings. Starting recovery at `/recover` consumes one code even if you cancel enrollment. Successful recovery replaces every passkey, provider session and recovery code while keeping all app IDs. Losing all passkeys and codes locks you out permanently.
 
-The authorization code expires in two minutes. Only an exact `/auth/callback` URL is accepted. Use HTTPS except for local loopback development. Access to a provider session can last 30 days. The app receives a five-minute identity token, with no refresh token. A new sign-in can reuse provider consent. Online checks validate current app approval. Offline verification remains valid until expiry. Deleting a provider account does not erase app records or terminate independent app sessions. This is a code flow with PKCE, without full OpenID Connect support.
+The authorization code expires in two minutes. Only `/auth/callback` and `/hey-stranger/callback` are accepted. The code is bound to the exact redirect URL. Use HTTPS except for local loopback development. Access to a provider session can last 30 days. The app receives a five-minute identity token, with no refresh token. A new sign-in can reuse provider consent. Online checks validate current app approval. Offline verification remains valid until expiry. Deleting a provider account does not erase app records or terminate independent app sessions. This is a code flow with PKCE, without full OpenID Connect support.
 
 ## Hosting
 

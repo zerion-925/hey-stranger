@@ -25,12 +25,17 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
   await page.getByText("I saved my codes").click();
   await expect(page.getByText(username, { exact: true })).toBeVisible();
   const issuer = new URL(page.url()).origin;
-  await page.route("https://*.example/auth/callback**", (route) =>
+  await page.route("https://*.example/*/callback**", (route) =>
     route.fulfill({ body: "ok" })
   );
-  async function authorize(origin: string, allow: boolean, withName = false) {
+  async function authorize(
+    origin: string,
+    allow: boolean,
+    withName = false,
+    path = "/auth/callback"
+  ) {
     const verifier = randomBytes(32).toString("base64url");
-    const redirect = `${origin}/auth/callback`;
+    const redirect = origin + path;
     const state = randomBytes(16).toString("hex");
     const params = new URLSearchParams({
       code_challenge: createHash("sha256").update(verifier).digest("base64url"),
@@ -49,16 +54,19 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
     await page.waitForURL(`${redirect}**`, { timeout: 5000 });
     const query = new URL(page.url()).searchParams;
     expect(query.get("state")).toBe(state);
-    const exchange = (v: string) =>
+    const exchange = (v: string, uri = redirect) =>
       page.request.post(`${issuer}/token`, {
         form: {
           code: query.get("code") ?? "",
           code_verifier: v,
           grant_type: "authorization_code",
-          redirect_uri: redirect,
+          redirect_uri: uri,
         },
       });
     expect((await exchange("x".repeat(43))).ok()).toBe(false);
+    const other =
+      path === "/auth/callback" ? "/hey-stranger/callback" : "/auth/callback";
+    expect((await exchange(verifier, origin + other)).ok()).toBe(false);
     const token = await (await exchange(verifier)).json();
     expect((await exchange(verifier)).ok()).toBe(false);
     const jwks = await (
@@ -80,7 +88,9 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
     return payload.sub;
   }
   const a = await authorize("https://a.example", true);
-  expect(await authorize("https://a.example", false)).toBe(a);
+  expect(
+    await authorize("https://a.example", false, false, "/hey-stranger/callback")
+  ).toBe(a);
   expect(await authorize("https://b.example", true)).not.toBe(a);
 
   await page.goto(`${issuer}/me`);

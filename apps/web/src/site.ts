@@ -21,20 +21,20 @@ export function quickstart(issuer: string) {
       name: "JavaScript",
     },
     {
-      code: `${script}
+      code: `<script src="${issuer}/hey-stranger.js" data-auto-redirect="false"></script>
 <a id="result">Signing in…</a>
 <script type="module">
   const result = document.querySelector("#result")
   try {
-    await HeyStranger.ready
+    const returnTo = await HeyStranger.ready
     const { identity } = HeyStranger.getIdentity()
-    if (!identity) throw new Error()
+    if (!identity || !returnTo) throw new Error()
     const res = await fetch("/api/session", {
       method: "POST",
       headers: { Authorization: "Bearer " + identity.token }
     })
     if (!res.ok) throw new Error()
-    location.replace("/")
+    location.replace(location.origin + returnTo)
   } catch {
     result.textContent = "Sign-in failed. Try again"
     result.href = "/"

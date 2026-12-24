@@ -6,6 +6,7 @@ import {
   exchangeCode,
   type Fields,
   parseCallback,
+  safeReturnTo,
 } from "./protocol.js";
 
 // biome-ignore lint/performance/noBarrelFile: Public SDK entry point keeps the shared protocol helpers browser-safe.
@@ -15,11 +16,19 @@ export {
   exchangeCode,
   type Fields,
   parseCallback,
+  safeReturnTo,
 } from "./protocol.js";
 
-export function createStranger(issuer: string) {
+export interface SignInOptions extends Fields {
+  returnTo?: string;
+}
+
+export function createStranger(
+  issuer: string,
+  { callbackPath = "/auth/callback" } = {}
+) {
   const appOrigin = location.origin;
-  const client = config({ appOrigin, issuer });
+  const client = config({ appOrigin, callbackPath, issuer });
   const key = `hey-stranger:${issuer}`;
   const pending = `${key}:pending`;
   const exchanging = `${key}:exchange`;
@@ -60,23 +69,31 @@ export function createStranger(issuer: string) {
       return { identity: null, status: "signed-out" } as const;
     }
   }
-  async function signIn(fields: Fields = {}) {
+  async function signIn({
+    displayName = false,
+    returnTo = location.pathname + location.search + location.hash,
+  }: SignInOptions = {}) {
     sessionStorage.removeItem(exchanging);
     const bundle = await createPkceBundle();
     sessionStorage.setItem(
       pending,
-      JSON.stringify({ ...bundle, expires: Date.now() + 600_000 })
+      JSON.stringify({
+        ...bundle,
+        callbackPath,
+        expires: Date.now() + 600_000,
+        returnTo: safeReturnTo(returnTo),
+      })
     );
-    location.assign(createSignInUrl({ ...fields, ...client, ...bundle }));
+    location.assign(createSignInUrl({ displayName, ...client, ...bundle }));
   }
-  async function handleCallback() {
+  async function handleCallback({ autoRedirect = true } = {}) {
     const url = new URL(location.href);
-    if (url.pathname !== "/auth/callback") {
+    if (url.pathname !== callbackPath) {
       return;
     }
     const saved = sessionStorage.getItem(pending);
     sessionStorage.removeItem(pending);
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", url.pathname);
     if (!saved) {
       throw new Error("Missing login transaction");
     }
@@ -84,7 +101,11 @@ export function createStranger(issuer: string) {
     if (transaction.expires <= Date.now()) {
       throw new Error("Expired login transaction");
     }
-    const code = parseCallback(url, transaction.state);
+    if (transaction.callbackPath !== callbackPath) {
+      throw new Error("Mismatched callback path");
+    }
+    const code = parseCallback(url, transaction.state, callbackPath);
+    const returnTo = safeReturnTo(transaction.returnTo);
     sessionStorage.setItem(exchanging, transaction.state);
     const token = await exchangeCode({
       ...client,
@@ -96,7 +117,11 @@ export function createStranger(issuer: string) {
     }
     sessionStorage.removeItem(exchanging);
     sessionStorage.setItem(key, token);
+    if (autoRedirect) {
+      location.replace(appOrigin + returnTo);
+    }
     notify();
+    return returnTo;
   }
   async function checkSession() {
     const { identity } = getIdentity();

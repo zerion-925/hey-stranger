@@ -1,28 +1,35 @@
 "use client";
-import { createStranger, type Fields } from "@hey-stranger/auth";
+import { createStranger, type SignInOptions } from "@hey-stranger/auth";
 import { useEffect, useState } from "react";
 
 type Client = ReturnType<typeof createStranger>;
 type Snapshot = ReturnType<Client["getIdentity"]>;
-const clients = new Map<string, { client: Client; ready: Promise<void> }>();
-function connect(issuer: string) {
-  const entry = clients.get(issuer);
+const clients = new Map<
+  string,
+  { client: Client; ready: ReturnType<Client["handleCallback"]> }
+>();
+function connect(issuer: string, callbackPath: string) {
+  const key = JSON.stringify([issuer, callbackPath]);
+  const entry = clients.get(key);
   if (entry) {
     return entry;
   }
-  const client = createStranger(issuer);
+  const client = createStranger(issuer, { callbackPath });
   const next = { client, ready: client.handleCallback() };
-  clients.set(issuer, next);
+  clients.set(key, next);
   return next;
 }
 interface StrangerState {
   error: Error | null;
   identity: Snapshot["identity"];
-  signIn: (fields?: Fields) => Promise<void>;
+  signIn: (fields?: SignInOptions) => Promise<void>;
   signOut: () => void;
   status: Snapshot["status"] | "loading";
 }
-export function useStranger(issuer: string): StrangerState {
+export function useStranger(
+  issuer: string,
+  { callbackPath = "/auth/callback" } = {}
+): StrangerState {
   const [state, setState] = useState<{
     issuer: string;
     snapshot: Snapshot;
@@ -30,7 +37,7 @@ export function useStranger(issuer: string): StrangerState {
   const [error, setError] = useState<Error | null>(null);
   useEffect(() => {
     let live = true;
-    const { client, ready } = connect(issuer);
+    const { client, ready } = connect(issuer, callbackPath);
     function refresh() {
       if (live) {
         setState({ issuer, snapshot: client.getIdentity() });
@@ -47,16 +54,16 @@ export function useStranger(issuer: string): StrangerState {
       live = false;
       unsubscribe();
     };
-  }, [issuer]);
+  }, [issuer, callbackPath]);
   const snapshot = state?.issuer === issuer ? state.snapshot : null;
   return {
     error,
     identity: snapshot?.identity ?? null,
-    signIn: (fields?: Fields) =>
-      connect(issuer).client.signIn(fields).catch(setError),
+    signIn: (fields?: SignInOptions) =>
+      connect(issuer, callbackPath).client.signIn(fields).catch(setError),
     signOut: () => {
       setError(null);
-      connect(issuer).client.signOut();
+      connect(issuer, callbackPath).client.signOut();
     },
     status: snapshot?.status ?? "loading",
   };

@@ -18,6 +18,12 @@ export function Login() {
 }
 ```
 
+## Choose the callback and destination
+
+If `/auth/callback` is taken, use `useStranger(issuer, { callbackPath: "/hey-stranger/callback" })` on both pages and serve the new route.
+
+After sign-in, the hook returns to the starting page with its query and fragment. Use `signIn({ returnTo: "/tasks" })` to choose a different local path. External URLs and callback routes fall back to `/`.
+
 ## Request a display name
 
 Use `signIn({ displayName: true })` to ask for a name. A user can decline sharing and still sign in. Treat `identity.claims.name` as optional display text.
