@@ -40,7 +40,11 @@ If `/auth/callback` is taken, set `data-callback-path="/hey-stranger/callback"` 
 
 After a successful sign-in the browser returns to the starting page, including its query and fragment. To choose a destination, call `auth.signIn({ returnTo: "/tasks" })`. Use a path starting with one slash. External URLs and callback routes fall back to `/`. The destination stays in the current tab.
 
-If your callback creates a server session, set `data-auto-redirect="false"` on its script tag or use `auth.handleCallback({ autoRedirect: false })` with a bundler. The script’s `ready` promise or the method returns the local path on success. Wait until your backend accepts the token before calling `location.replace(location.origin + returnTo)`. On failure, show a retry link.
+## Create a session before leaving the callback
+
+The hosted script navigates automatically after sign-in. If your callback posts to `/api/session`, awaiting `HeyStranger.ready` alone can let the browser leave before the session cookie arrives.
+
+Set `data-auto-redirect="false"` on its script tag or use `auth.handleCallback({ autoRedirect: false })` with a bundler. The script’s `ready` promise or the method returns the local path on success. Wait until your backend accepts the token before calling `location.replace(location.origin + returnTo)`. On failure, show a retry link.
 
 ## Verify the result
 

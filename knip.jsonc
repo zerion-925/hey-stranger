@@ -1,7 +1,5 @@
 {
   "workspaces": {
-    "apps/web": {
-      "entry": ["e2e/consumer.tsx", "public/hey-stranger-0.1.0.js"]
-    }
+    "apps/web": { "entry": ["e2e/consumer.tsx"] }
   }
 }

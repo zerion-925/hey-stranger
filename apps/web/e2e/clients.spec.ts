@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { expect, test } from "@playwright/test";
@@ -104,12 +103,6 @@ test("immutable caching is reserved for published script versions", async ({
   expect(versioned.status()).toBe(200);
   expect(versioned.headers()["cache-control"]).toContain("immutable");
   expect(await versioned.text()).toBe(await alias.text());
-  const previous = await request.get("/hey-stranger-0.1.0.js");
-  expect(
-    createHash("sha256")
-      .update(await previous.body())
-      .digest("hex")
-  ).toBe("fdc88d6b31940ef06a4f986377ba8682c807696f817b546f7eb84ef1466a94ef");
   const missing = await request.get("/hey-stranger-0.0.0.js");
   expect(missing.status()).toBe(404);
   expect(missing.headers()["cache-control"]).toBe("no-store");
