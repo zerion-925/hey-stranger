@@ -1,6 +1,6 @@
 # Passkeys and recovery
 
-Open [sign-in](/auth). Type a username or choose **Generate** for a suggestion you can edit. Use 3–32 letters (a–z), numbers, hyphens or underscores. Usernames are case-insensitive and stored in lowercase. Pick a pseudonym you don’t use elsewhere. People can check whether a username is taken.
+Open [sign-in](/auth). Type a username. Use 3–32 letters (a–z), numbers, hyphens or underscores. Usernames are case-insensitive and stored in lowercase. Pick a pseudonym you don’t use elsewhere. People can check whether a username is taken.
 
 Choose **Continue**. For a new username, confirm the spelling and select **Create passkey**. If you already have an account, select your saved passkey instead. You can leave the username blank and press **Continue** to open the passkey picker.
 

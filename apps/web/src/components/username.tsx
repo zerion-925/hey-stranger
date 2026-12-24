@@ -5,7 +5,7 @@ import {
   startAuthentication,
   WebAuthnAbortService,
 } from "@simplewebauthn/browser";
-import { Dice5, Fingerprint } from "lucide-react";
+import { Fingerprint } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   api,
@@ -15,40 +15,6 @@ import {
   type Result,
   register,
 } from "../client";
-
-function suggest() {
-  const adjectives = [
-    "quiet",
-    "happy",
-    "brave",
-    "rosy",
-    "misty",
-    "swift",
-    "cozy",
-    "sunny",
-    "lucky",
-    "tiny",
-    "merry",
-    "kind",
-  ];
-  const animals = [
-    "otter",
-    "panda",
-    "fox",
-    "hare",
-    "wren",
-    "orca",
-    "seal",
-    "owl",
-    "lynx",
-    "koala",
-    "robin",
-    "frog",
-  ];
-  const pick = (words: string[]) =>
-    words[Math.floor(Math.random() * words.length)];
-  return `${pick(adjectives)}-${pick(animals)}-${Math.floor(10_000 + Math.random() * 90_000)}`;
-}
 
 function signInError(e: unknown, creating: boolean) {
   if (e instanceof RequestError) {
@@ -165,36 +131,24 @@ export function Username({ done }: { done: (result: Result) => void }) {
         </>
       ) : (
         <>
-          <div className="username-field">
-            <input
-              aria-label="Username"
-              autoCapitalize="none"
-              autoComplete="username webauthn"
-              autoCorrect="off"
-              disabled={busy}
-              maxLength={32}
-              name="username"
-              onBlur={() => setFocused(false)}
-              onChange={(e) => {
-                setUsername(e.target.value);
-                setError("");
-              }}
-              onFocus={() => setFocused(true)}
-              placeholder="Username"
-              spellCheck={false}
-              value={username}
-            />
-            <button
-              disabled={busy}
-              onClick={() => {
-                setUsername(suggest());
-                setError("");
-              }}
-              type="button"
-            >
-              <Dice5 aria-hidden="true" /> Generate
-            </button>
-          </div>
+          <input
+            aria-label="Username"
+            autoCapitalize="none"
+            autoComplete="username webauthn"
+            autoCorrect="off"
+            disabled={busy}
+            maxLength={32}
+            name="username"
+            onBlur={() => setFocused(false)}
+            onChange={(e) => {
+              setUsername(e.target.value);
+              setError("");
+            }}
+            onFocus={() => setFocused(true)}
+            placeholder="Username"
+            spellCheck={false}
+            value={username}
+          />
           <Button className="press" disabled={busy} type="submit">
             <Fingerprint aria-hidden="true" />
             Continue
