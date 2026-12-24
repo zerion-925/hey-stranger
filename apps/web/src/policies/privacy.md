@@ -13,7 +13,7 @@ This policy covers the identity service at [hey-stranger.xyz](/). People who run
 - **Connected apps.** We store each app’s origin, your ID for that origin, approval status and any display name you set. We can tell which apps are connected to the same account.
 - **Agents.** We store an agent’s label, key fingerprint, app IDs, claim information and any owner, delegation or expiration details. The agent’s signing key stays on the device running it.
 
-You can type a username or generate a suggestion on your device. People can check whether a username is taken. Choose a pseudonym you don’t use elsewhere.
+People can check whether a username is taken. Choose a pseudonym you don’t use elsewhere.
 
 ## What an app receives
 

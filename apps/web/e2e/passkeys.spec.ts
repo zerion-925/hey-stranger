@@ -126,8 +126,7 @@ test("a second passkey can be labeled and revoked", async ({ page }) => {
   await expect(labels).toHaveValue("Laptop");
 });
 
-const generated = /^[a-z]+-[a-z]+-\d{5}$/u;
-test("generate is opt-in and signup waits for confirmation", async ({
+test("signup waits for confirmation of the typed username", async ({
   page,
 }) => {
   const lookups: string[] = [];
@@ -142,8 +141,7 @@ test("generate is opt-in and signup waits for confirmation", async ({
   await page.goto("/auth");
   const input = page.getByLabel("Username", { exact: true });
   await expect(input).toHaveValue("");
-  await page.getByRole("button", { name: "Generate" }).click();
-  await expect(input).toHaveValue(generated);
+  await expect(page.getByRole("button", { name: "Generate" })).toHaveCount(0);
   await input.fill("wrong name");
   await page.getByText("Continue").click();
   await expect(page.getByRole("alert")).toContainText("3–32");

@@ -65,7 +65,7 @@ See the [server integration](packages/auth/README.md) and [React example](packag
 
 ## Identity and recovery
 
-Users choose or generate a unique pseudonymous username and create a discoverable passkey. Returning users can select a saved passkey without typing their username. Username availability can be checked, but the provider keeps usernames out of app tokens. The app receives a stable pseudonymous ID for its exact origin. Use the verified issuer and subject together as the app account key. Changing the scheme, host or port creates a distinct app. The provider sees connections. A shared display name can identify the user across apps.
+Users choose a unique pseudonymous username and create a discoverable passkey. Returning users can select a saved passkey without typing their username. Username availability can be checked, but the provider keeps usernames out of app tokens. The app receives a stable pseudonymous ID for its exact origin. Use the verified issuer and subject together as the app account key. Changing the scheme, host or port creates a distinct app. The provider sees connections. A shared display name can identify the user across apps.
 
 Download the ten recovery codes once and keep them offline. Add a backup passkey under **Passkeys** in account settings. Starting recovery at `/recover` consumes one code even if you cancel enrollment. Successful recovery replaces every passkey, provider session and recovery code while keeping all app IDs. Losing all passkeys and codes locks you out permanently.
 
