@@ -108,3 +108,21 @@ it("shares checks, preserves identity during outages and keeps pending login aft
   expect(storage.has(key)).toBeFalsy();
   expect(storage.has(pending)).toBeTruthy();
 });
+
+it("requires an explicit rejection before clearing local state on a 401", async () => {
+  const { token, storage, client } = setup();
+  storage.set(key, token);
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ error: "proxy" }, { status: 401 }))
+      .mockResolvedValueOnce(
+        Response.json({ status: "login_required" }, { status: 401 })
+      )
+  );
+  expect(await client.checkSessionStatus()).toBe("unavailable");
+  expect(storage.get(key)).toBe(token);
+  expect(await client.checkSessionStatus()).toBe("invalid_token");
+  expect(storage.has(key)).toBe(false);
+});

@@ -14,29 +14,35 @@ function Authorize() {
   const [consent, setConsent] = useState<Consent | undefined>(undefined);
   const shareName = useRef<string | null>(null);
   const [error, setError] = useState(false);
-  const started = useRef(false);
+  const latest = useRef(0);
   const [request] = useState(() =>
     Object.fromEntries(new URLSearchParams(location.search))
   );
   const submit = useCallback(
     async (decision?: "allow" | "deny") => {
-      if (!decision && started.current) {
+      if (!decision && latest.current > 0) {
         return;
       }
-      started.current = true;
+      latest.current += 1;
+      const attempt = latest.current;
       try {
         const result = await api<Consent>("authorize", {
           ...request,
           decision,
           share: { name: shareName.current },
         });
+        if (attempt !== latest.current) {
+          return;
+        }
         if (result.redirect) {
           location.replace(result.redirect);
         } else {
           setConsent(result);
         }
       } catch {
-        setError(true);
+        if (attempt === latest.current) {
+          setError(true);
+        }
       }
     },
     [request]

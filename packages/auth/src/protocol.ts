@@ -168,14 +168,10 @@ export async function approval(
     if (response.status === 200 && status === "active") {
       return "active";
     }
-    if (
-      response.status === 401 &&
-      status === "login_required" &&
-      (reason === "expired" ||
-        reason === "revoked" ||
-        reason === "invalid_token")
-    ) {
-      return reason;
+    if (response.status === 401 && status === "login_required") {
+      return reason === "expired" || reason === "revoked"
+        ? reason
+        : "invalid_token";
     }
   } catch {
     // A network failure or an unreadable response says nothing about approval.

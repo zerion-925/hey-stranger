@@ -115,3 +115,46 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
   await page.getByText("Delete permanently").click();
   await expect(page.getByLabel("Username", { exact: true })).toBeVisible();
 });
+
+test("Cancel supersedes a delayed automatic authorization", async ({
+  page,
+}) => {
+  const target = "https://app.example/auth/callback";
+  const state = "s".repeat(32);
+  const params = new URLSearchParams({
+    code_challenge: "a".repeat(43),
+    code_challenge_method: "S256",
+    redirect_uri: target,
+    state,
+  });
+  const callbacks: string[] = [];
+  await page.route(`${target}**`, (route) => {
+    callbacks.push(route.request().url());
+    return route.fulfill({ body: "Done" });
+  });
+  await page.route("**/api/session", (route) =>
+    route.fulfill({ json: { active: true } })
+  );
+  const submitted = Promise.withResolvers<void>();
+  const cancelled = Promise.withResolvers<void>();
+  const released = Promise.withResolvers<void>();
+  await page.route("**/api/authorize", async (route) => {
+    if (route.request().postDataJSON().decision === "deny") {
+      cancelled.resolve();
+      await released.promise;
+      await route.continue();
+    } else {
+      submitted.resolve();
+      await cancelled.promise;
+      await route.fulfill({
+        json: { redirect: `${target}?state=${state}&code=late` },
+      });
+      released.resolve();
+    }
+  });
+  await page.goto(`/authorize?${params}`);
+  await submitted.promise;
+  await page.getByRole("button", { exact: true, name: "Cancel" }).click();
+  await page.waitForURL(`${target}**`);
+  expect(callbacks).toEqual([`${target}?state=${state}&error=access_denied`]);
+});
