@@ -4,7 +4,8 @@ import { createRoot } from "react-dom/client";
 
 function Example() {
   const { identity, status, error, signIn, signOut } = useStranger(
-    "http://localhost:4173"
+    "http://localhost:4173",
+    { callbackPath: "/hey-stranger/callback" }
   );
   if (status === "loading") {
     return null;
@@ -12,7 +13,14 @@ function Example() {
   return (
     <>
       <p>{error?.message ?? status}</p>
-      <button onClick={identity ? signOut : () => signIn()} type="button">
+      <button
+        onClick={
+          identity
+            ? signOut
+            : () => signIn({ returnTo: "/dashboard?view=mine#top" })
+        }
+        type="button"
+      >
         {identity ? "Logout" : "Login"}
       </button>
     </>

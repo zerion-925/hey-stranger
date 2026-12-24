@@ -8,6 +8,7 @@ import { createStrangerVerifier } from "@hey-stranger/auth/server"
 const config = {
   issuer: "http://localhost:4173",
   appOrigin: "http://localhost:3000",
+  callbackPath: "/auth/callback",
 }
 const verify = createStrangerVerifier(config)
 
@@ -27,26 +28,32 @@ If your backend owns login, let it handle the entire transaction. Use these help
 
 ```ts
 import {
-  createPkceBundle, createSignInUrl, parseCallback, exchangeCode
+  createPkceBundle, createSignInUrl, parseCallback, exchangeCode, safeReturnTo
 } from "@hey-stranger/auth"
 
 // GET /login
-const pending = await createPkceBundle()
+const login = new URL(request.url, config.appOrigin)
+const pending = {
+  ...await createPkceBundle(),
+  returnTo: safeReturnTo(login.searchParams.get("returnTo")),
+}
 await loginStore.save(request, response, pending, { maxAge: 600 })
 response.redirect(createSignInUrl({ ...config, ...pending }))
 ```
+
+For example, link to `/login?returnTo=/tasks` to return to the task list. Keep the destination in the login store. Never take it from the callback query. To use `/hey-stranger/callback`, change both `config.callbackPath` and the route below.
 
 Bind the pending transaction to a random, Secure, HttpOnly, SameSite=Lax cookie. Keep the verifier on the server. Consume the transaction once, even on denial.
 
 ```ts
 // GET /auth/callback
-const { state, verifier } = await loginStore.take(request, response)
+const { state, verifier, returnTo } = await loginStore.take(request, response)
 const url = new URL(request.url, config.appOrigin)
-const code = parseCallback(url, state)
+const code = parseCallback(url, state, config.callbackPath)
 const token = await exchangeCode({ ...config, code, verifier })
 const account = await identify(token)
 await appSessions.create(response, account)
-response.redirect("/")
+response.redirect(safeReturnTo(returnTo))
 ```
 
 On any error stop before issuing a session. Set `Cache-Control: no-store` and `Referrer-Policy: no-referrer` on the callback. Redact callback queries and authorization headers in logs. Learn about [session expiry](/docs/sessions).

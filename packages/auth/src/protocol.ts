@@ -1,6 +1,7 @@
 import { base64url } from "jose";
 export interface Config {
   appOrigin: string;
+  callbackPath?: string;
   issuer: string;
 }
 export interface Fields {
@@ -17,14 +18,53 @@ function origin(value: string) {
   }
   return url.origin;
 }
+function checkedCallback(path = "/auth/callback") {
+  if (path !== "/auth/callback" && path !== "/hey-stranger/callback") {
+    throw new Error("Use /auth/callback or /hey-stranger/callback");
+  }
+  return path;
+}
+
+const callbackRoute = /^\/(?:auth|hey-stranger)\/callback\/*$/iu;
+
+// A return destination is local app state, never part of the provider redirect.
+export function safeReturnTo(value: unknown): string {
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.includes("\\")
+  ) {
+    return "/";
+  }
+  try {
+    const base = "https://app.invalid";
+    const url = new URL(value, base);
+    const path = decodeURIComponent(url.pathname);
+    if (
+      url.origin !== base ||
+      url.pathname.startsWith("//") ||
+      path.startsWith("//") ||
+      path.includes("\\") ||
+      callbackRoute.test(path)
+    ) {
+      return "/";
+    }
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return "/";
+  }
+}
 export function config(input: Config) {
   const issuer = origin(input.issuer);
   const appOrigin = origin(input.appOrigin);
+  const callbackPath = checkedCallback(input.callbackPath);
   return {
     appOrigin,
     audience: `origin:${appOrigin}`,
+    callbackPath,
     issuer,
-    redirect: `${appOrigin}/auth/callback`,
+    redirect: `${appOrigin}${callbackPath}`,
   };
 }
 function random() {
@@ -52,11 +92,11 @@ export function createSignInUrl(
   });
   return `${issuer}/authorize?${params}`;
 }
-export function parseCallback(url: URL, state: string) {
+export function parseCallback(url: URL, state: string, callbackPath?: string) {
   const q = url.searchParams;
   if (
     !state ||
-    url.pathname !== "/auth/callback" ||
+    url.pathname !== checkedCallback(callbackPath) ||
     q.getAll("state").length !== 1 ||
     q.get("state") !== state
   ) {

@@ -34,6 +34,14 @@ const auth = createStranger("http://localhost:4173")
 await auth.handleCallback()
 ```
 
+## Choose where users return
+
+If `/auth/callback` is taken, set `data-callback-path="/hey-stranger/callback"` on both script tags. With a bundler, pass `{ callbackPath: "/hey-stranger/callback" }` as the second argument to `createStranger`. Serve the callback page at the selected path.
+
+After a successful sign-in the browser returns to the starting page, including its query and fragment. To choose a destination, call `auth.signIn({ returnTo: "/tasks" })`. Use a path starting with one slash. External URLs and callback routes fall back to `/`. The destination stays in the current tab.
+
+If your callback creates a server session, set `data-auto-redirect="false"` on its script tag or use `auth.handleCallback({ autoRedirect: false })` with a bundler. The script’s `ready` promise or the method returns the local path on success. Wait until your backend accepts the token before calling `location.replace(location.origin + returnTo)`. On failure, show a retry link.
+
 ## Verify the result
 
 Send `auth.getIdentity().identity.token` to your [server](/docs/server) only when an identity exists. Keep tokens out of URLs and logs. The browser can display the signed-in state but cannot decide access to server data.

@@ -7,6 +7,7 @@
       "!**/coverage",
       "!**/node_modules",
       "!apps/web/src/routeTree.gen.ts",
+      "!apps/web/public/hey-stranger-0.1.0.js",
       "!**/worker-configuration.d.ts",
       "!playwright-report",
       "!test-results"

@@ -12,6 +12,10 @@ button.onclick = () => auth.signIn({ displayName: true })
 logout.onclick = auth.signOut
 ```
 
+The browser returns to the starting path, query and fragment after successful sign-in. Pass `auth.signIn({ returnTo: "/tasks" })` for a specific local path. To finish your own session creation first, use `await auth.handleCallback({ autoRedirect: false })` and navigate to the returned path after success.
+
+The default callback is `/auth/callback`. The only alternative is `/hey-stranger/callback`. Set `{ callbackPath: "/hey-stranger/callback" }` as the second argument to `createStranger` on both pages.
+
 ## Server cookie example
 
 Use your framework's server-side session store. Bind the pending transaction to a random Secure, HttpOnly, SameSite=Lax cookie for ten minutes. The callback consumes the transaction even on denial. Keep callback queries out of logs, set no-store and no-referrer and redirect to a fixed local path.
@@ -36,6 +40,8 @@ const {issuer, userId} = await verify(token)
 await appSessions.create(response, {issuer, userId})
 response.redirect("/")
 ```
+
+For the alternative path, set `config.callbackPath`, mount that route and pass the same path as the third argument to `parseCallback`. For a dynamic destination, store `safeReturnTo(path)` from `@hey-stranger/auth` alongside the pending state and use it after success. External URLs and callback paths fall back to `/`.
 
 Handle errors by denying access. Set `authorizationCheck: "required"` in verifier options to check current approval on every verification. Provider logout and disconnect cannot end an app-owned cookie. There are no refresh tokens. Start sign-in again when needed.
 

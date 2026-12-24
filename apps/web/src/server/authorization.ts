@@ -33,7 +33,10 @@ export function callback(redirect: string) {
   if (url.protocol !== "https:" && !(loopback && url.protocol === "http:")) {
     return reject();
   }
-  if (redirect !== `${url.origin}/auth/callback`) {
+  if (
+    redirect !== `${url.origin}/auth/callback` &&
+    redirect !== `${url.origin}/hey-stranger/callback`
+  ) {
     return reject();
   }
   return url.origin;
