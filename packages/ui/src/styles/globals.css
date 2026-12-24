@@ -360,6 +360,34 @@ summary {
   gap: 0.75rem;
   min-width: 0;
 }
+.username-field {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: 0.65rem;
+}
+.stage .username-field input[name="username"] {
+  padding: 0.7rem;
+  margin: 0;
+  font-size: 1rem;
+  background: transparent;
+  border: 0;
+}
+.username-field button {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 0.7rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+.username-field svg {
+  width: 1rem;
+  height: 1rem;
+}
 .access .recovery {
   gap: 1.25rem;
 }
@@ -507,7 +535,7 @@ summary {
 }
 
 .welcome > div:not(.intro) {
-  min-height: 9.75rem;
+  min-height: 10.25rem;
 }
 .agent-actions {
   align-content: start;

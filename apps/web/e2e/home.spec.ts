@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { createStrangerVerifier } from "@hey-stranger/auth/server";
 import { expect, test } from "@playwright/test";
+import { signup } from "./signup";
 
 test("the sign-in switcher replaces the actions and keeps focus", async ({
   page,
@@ -23,12 +24,12 @@ test("the sign-in switcher replaces the actions and keeps focus", async ({
   await expect(agent).toBeFocused();
   await expect(agent).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("header nav a:visible")).toHaveCount(0);
-  await expect(page.getByText("Sign in with a passkey")).toBeHidden();
+  await expect(page.getByText("Continue")).toBeHidden();
   await expect(
     page.getByRole("heading", { name: "Hey, agent." })
   ).toBeVisible();
   await human.click();
-  await expect(page.getByText("Sign in with a passkey")).toBeVisible();
+  await expect(page.getByText("Continue")).toBeVisible();
 });
 
 test("fits a narrow screen and remembers the chosen theme", async ({
@@ -71,7 +72,7 @@ test("developer links and passkey access fit on mobile", async ({ page }) => {
   await expect(page.locator("h1")).toHaveText(
     "An identity provider that doesn’t need to know your identity."
   );
-  await expect(page.getByText("Create an account")).toHaveCount(0);
+  await expect(page.getByLabel("Username", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Get started" })).toHaveAttribute(
     "href",
     "/docs"
@@ -82,15 +83,13 @@ test("developer links and passkey access fit on mobile", async ({ page }) => {
   ).toBeLessThanOrEqual(320);
   await nav.getByRole("link", { name: "Account" }).click();
   await expect(page).toHaveURL("/auth");
-  await expect(
-    page.getByRole("button", { name: "Sign in with a passkey" })
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible();
   await page.getByText("Use a recovery code").click();
   await expect(page.getByLabel("Recovery code")).toBeVisible();
-  await expect(page.getByText("Create an account")).toHaveCount(0);
+  await expect(page.getByLabel("Username", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Register replacement passkey")).toBeDisabled();
   await page.getByRole("link", { name: "Back to sign in" }).click();
-  await expect(page.getByText("Create an account")).toBeVisible();
+  await expect(page.getByLabel("Username", { exact: true })).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(320);
@@ -182,7 +181,7 @@ test("the homepage example signs in from a separate app origin", async ({
     const appOrigin = `http://127.0.0.1:${address.port}`;
     await page.goto(appOrigin);
     await page.getByRole("button", { exact: true, name: "Sign in" }).click();
-    await page.getByText("Create an account").click();
+    await signup(page);
     await page.getByText("I saved my codes").click();
     await page.getByText("Deny", { exact: true }).click();
     const retry = page.getByRole("link", { name: "Sign-in failed. Try again" });

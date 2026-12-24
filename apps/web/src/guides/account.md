@@ -1,10 +1,14 @@
 # Passkeys and recovery
 
-Choose **Create an account** on the [sign-in page](/auth). Save all ten single-use recovery codes somewhere secure and offline. They appear only once. Losing every passkey and every unused code permanently locks you out.
+Open [sign-in](/auth). Type a username or choose **Generate** for a suggestion you can edit. Use 3–32 letters (a–z), numbers, hyphens or underscores. Usernames are case-insensitive and stored in lowercase. Pick a pseudonym you don’t use elsewhere. People can check whether a username is taken.
+
+Choose **Continue**. For a new username, confirm the spelling and select **Create passkey**. If you already have an account, select your saved passkey instead. You can leave the username blank and press **Continue** to open the passkey picker.
+
+Save all ten single-use recovery codes somewhere secure and offline. They appear only once. Losing every passkey and every unused code permanently locks you out.
 
 ## Keep a backup
 
-Under **Manage passkeys**, add a passkey on another device or password manager. Give it a recognizable label. You can revoke old credentials while keeping at least one. Replacing recovery codes invalidates the whole previous set.
+In [Account settings](/me) under **Passkeys**, add a passkey on another device or password manager. Give it a recognizable label. You can revoke old credentials while keeping at least one. Replacing recovery codes invalidates the whole previous set.
 
 ## Recover access
 

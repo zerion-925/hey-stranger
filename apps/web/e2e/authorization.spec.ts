@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { createLocalJWKSet, jwtVerify } from "jose";
+import { signup } from "./signup";
 
 test("origin-bound consent, code exchange and stable pairwise IDs", async ({
   page,
@@ -18,10 +19,11 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
     },
   });
   await page.goto("/auth");
-  await page.getByText("Create an account").click();
+  const username = await signup(page);
   const recovery =
     (await page.getByLabel("Recovery codes").inputValue()).split("\n")[0] ?? "";
   await page.getByText("I saved my codes").click();
+  await expect(page.getByText(username, { exact: true })).toBeVisible();
   const issuer = new URL(page.url()).origin;
   await page.route("https://*.example/auth/callback**", (route) =>
     route.fulfill({ body: "ok" })
@@ -72,6 +74,8 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
       headers: { Authorization: `Bearer ${token.id_token}`, Origin: origin },
     });
     expect(check.status()).toBe(200);
+    expect(JSON.stringify(payload)).not.toContain(username);
+    expect(payload).not.toHaveProperty("pii_sub");
     expect(payload.name).toBe(withName ? "River" : undefined);
     return payload.sub;
   }
@@ -93,10 +97,11 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
   await page.getByLabel("Recovery code").fill(recovery);
   await page.getByText("Register replacement passkey").click();
   await page.getByText("I saved my codes").click();
+  await expect(page.getByText(username, { exact: true })).toBeVisible();
   expect(await authorize("https://a.example", true)).toBe(a);
   await page.goto(`${issuer}/me`);
   await page.getByText("Delete account").click();
   await page.getByLabel("Type DELETE").fill("DELETE");
   await page.getByText("Delete permanently").click();
-  await expect(page.getByText("Create an account")).toBeVisible();
+  await expect(page.getByLabel("Username", { exact: true })).toBeVisible();
 });

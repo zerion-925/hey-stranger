@@ -5,6 +5,7 @@ import { build } from "vite";
 import metadata from "../../../packages/auth/package.json" with {
   type: "json",
 };
+import { signup } from "./signup";
 
 const hosted = `<body><p></p><button></button>
 <script src="http://localhost:4173/hey-stranger.js"></script>
@@ -66,7 +67,7 @@ for (const example of ["hosted", "react"]) {
       }
       await page.goto(`http://127.0.0.1:${address.port}`);
       await page.getByText("Login", { exact: true }).click({ timeout: 5000 });
-      await page.getByText("Create an account").click();
+      await signup(page);
       await page.getByText("I saved my codes").click();
       await page.getByText("Deny").click();
       await expect(page.getByText("Sign-in denied")).toBeVisible();

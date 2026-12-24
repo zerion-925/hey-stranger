@@ -2,6 +2,8 @@
 
 Use a dedicated stable HTTPS origin. Its hostname is the WebAuthn relying party ID. Changing it can prevent existing passkeys from working.
 
+Use a fresh database for this release. Migration `0008_usernames.sql` requires an empty accounts table and does not assign usernames to existing accounts.
+
 ## Run locally
 
 Clone the [repository](https://github.com/zerion-925/hey-stranger). Use Node 24.15 or later in the Node 24 series with the pinned pnpm version.

@@ -29,6 +29,7 @@ import {
   createAgent,
   generateAgentKey,
 } from "../../../skills/hey-stranger/scripts/agent.mjs";
+import { signup } from "./signup";
 
 interface InstalledSkill {
   dir: string;
@@ -181,8 +182,9 @@ test("claiming needs a passkey, preserves IDs and never allows a transfer", asyn
     },
   });
   await page.goto("/auth");
-  await page.getByText("Create an account").click();
+  await signup(page);
   await page.getByText("I saved my codes").click();
+  await page.waitForURL("**/me");
   await page.goto(link.url);
   await expect(page.getByText(link.fingerprint)).toBeVisible();
   await expect(page).toHaveURL(`${issuer}/claim`);
@@ -248,8 +250,9 @@ test("delegation requires separate approval for a connected app and ends on revo
     },
   });
   await page.goto("/auth");
-  await page.getByText("Create an account").click();
+  await signup(page);
   await page.getByText("I saved my codes").click();
+  await page.waitForURL("**/me");
   await page.goto(JSON.parse(await run("claim", "Research")).url);
   await page.getByText("Claim with a passkey").click();
   await expect(

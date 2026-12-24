@@ -21,7 +21,9 @@ test("only display names can be shared, with consent", async (t) => {
     SIGNING_KEYS: JSON.stringify([privateKey.export({ format: "jwk" })]),
   };
   const digest = createHash("sha256").update("secret").digest("hex");
-  DB.prepare("INSERT INTO accounts(id) VALUES('example')").run();
+  DB.prepare(
+    "INSERT INTO accounts(id,username) VALUES('example','private-user')"
+  ).run();
   DB.prepare(
     "INSERT INTO sessions VALUES(?,'example',unixepoch(),unixepoch()+600)"
   )
@@ -53,8 +55,10 @@ test("only display names can be shared, with consent", async (t) => {
     "agents",
     "apps",
     "delegations",
+    "keys",
     "name",
     "sessions",
+    "username",
   ]);
   async function issue(share) {
     const { verifier, challenge, state } = await createPkceBundle();
@@ -119,7 +123,9 @@ test("approval is restricted to the owner and delegation expiry caps token expir
   );
   const agent = createAgent(issuer, generateAgentKey());
   const { fingerprint } = await agent.register("Test");
-  DB.prepare("INSERT INTO accounts(id) VALUES('owner'),('other')").run();
+  DB.prepare(
+    "INSERT INTO accounts(id,username) VALUES('owner','owner'),('other','other')"
+  ).run();
   DB.prepare("UPDATE agents SET owner='owner'").run();
   const id = DB.prepare("SELECT id FROM agents").first("id");
   DB.prepare(
@@ -175,4 +181,61 @@ test("approval is restricted to the owner and delegation expiry caps token expir
   assert.equal((await approve(1)).status, 200);
   DB.prepare("UPDATE agents SET disabled=1").run();
   assert.equal(DB.prepare("SELECT 1 FROM delegations").first(), null);
+});
+
+test("username lookup shares a budget for existing and new names without blocking passkeys", async (t) => {
+  const DB = openDatabase(":memory:");
+  t.after(() => DB.close());
+  const issuer = "http://localhost:4173";
+  DB.prepare(
+    "INSERT INTO accounts(id,username) VALUES('person','river')"
+  ).run();
+  const now = Date.now();
+  t.mock.method(Date, "now", () => now);
+  const options = (username, ip = "192.0.2.1", purpose = "login") =>
+    app.request(
+      `${issuer}/api/options`,
+      {
+        body: JSON.stringify({ purpose, username }),
+        headers: {
+          "Content-Type": "application/json",
+          "cf-connecting-ip": ip,
+          Origin: issuer,
+        },
+        method: "POST",
+      },
+      { DB, ISSUER: issuer }
+    );
+  assert.equal((await options("riv", undefined, "register")).status, 400);
+  await Promise.all(
+    ["a", "a b", "@who", "a".repeat(33), true, {}].map(async (invalid) => {
+      assert.equal((await options(invalid)).status, 400);
+    })
+  );
+  await Promise.all(
+    Array.from({ length: 30 }, async (_, n) => {
+      const taken = n % 2 === 0;
+      const r = await options(taken ? "RiVer" : `new-${n}`);
+      assert.equal(r.status, 200);
+      const body = await r.json();
+      if (taken) {
+        assert.equal(body.user, undefined);
+        assert.equal(body.allowCredentials?.length ?? 0, 0);
+      } else {
+        assert.equal(body.user.name, `new-${n}`);
+      }
+    })
+  );
+  await Promise.all(
+    ["river", "new-name"].map(async (name) => {
+      const blocked = await options(name);
+      assert.equal(blocked.status, 429);
+      assert.ok(Number(blocked.headers.get("Retry-After")) > 0);
+    })
+  );
+  assert.equal((await options(undefined)).status, 200);
+  assert.equal((await options("river", "192.0.2.2")).status, 200);
+  Date.now.mock.mockImplementation(() => now + 901_000);
+  assert.equal((await options("river")).status, 200);
+  assert.equal(DB.prepare("SELECT count(*) AS n FROM accounts").first("n"), 1);
 });

@@ -65,15 +65,15 @@ See the [server integration](packages/auth/README.md) and [React example](packag
 
 ## Identity and recovery
 
-A user can sign up with a discoverable passkey alone. The app receives a stable pseudonymous ID for its exact origin. Use the verified issuer and subject together as the app account key. Changing the scheme, host or port creates a distinct app. The provider sees connections. A shared display name can identify the user across apps.
+Users choose or generate a unique pseudonymous username and create a discoverable passkey. Returning users can select a saved passkey without typing their username. Username availability can be checked, but the provider keeps usernames out of app tokens. The app receives a stable pseudonymous ID for its exact origin. Use the verified issuer and subject together as the app account key. Changing the scheme, host or port creates a distinct app. The provider sees connections. A shared display name can identify the user across apps.
 
-Download the ten recovery codes once and keep them offline. Add a backup passkey under **Manage passkeys**. Starting recovery at `/recover` consumes one code even if you cancel enrollment. Successful recovery replaces every passkey, provider session and recovery code while keeping all app IDs. Losing all passkeys and codes locks you out permanently.
+Download the ten recovery codes once and keep them offline. Add a backup passkey under **Passkeys** in account settings. Starting recovery at `/recover` consumes one code even if you cancel enrollment. Successful recovery replaces every passkey, provider session and recovery code while keeping all app IDs. Losing all passkeys and codes locks you out permanently.
 
 The authorization code expires in two minutes. Only an exact `/auth/callback` URL is accepted. Use HTTPS except for local loopback development. Access to a provider session can last 30 days. The app receives a five-minute identity token, with no refresh token. A new sign-in can reuse provider consent. Online checks validate current app approval. Offline verification remains valid until expiry. Deleting a provider account does not erase app records or terminate independent app sessions. This is a code flow with PKCE, without full OpenID Connect support.
 
 ## Hosting
 
-Use the same source and SQL migrations for either target. Choose a stable issuer before onboarding users. WebAuthn uses its hostname as the relying party ID. Keep backups of the database and keys and protect them like the live system. Rehearse recovery before serving users. A stale backup can restore revoked credentials, consumed codes or deleted records.
+Use a fresh database for this release. Migration `0008_usernames.sql` requires an empty accounts table. Use the same source and SQL migrations for either target. Choose a stable issuer before onboarding users. WebAuthn uses its hostname as the relying party ID. Keep backups of the database and keys and protect them like the live system. Rehearse recovery before serving users. A stale backup can restore revoked credentials, consumed codes or deleted records.
 
 ### Keys
 
