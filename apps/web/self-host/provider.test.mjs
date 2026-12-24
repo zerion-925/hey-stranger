@@ -46,6 +46,12 @@ test("only display names can be shared, with consent", async (t) => {
     );
   }
   const set = (action, value) => post("me", { action, value });
+  DB.prepare("UPDATE sessions SET created=unixepoch()-301").run();
+  const stale = await set("name", "No");
+  assert.equal(stale.status, 428);
+  assert.equal(stale.headers.get("X-HS-Session"), digest);
+  assert.equal(DB.prepare("SELECT name FROM accounts").first("name"), null);
+  DB.prepare("UPDATE sessions SET created=unixepoch()").run();
   assert.equal((await set("name", "River")).status, 200);
   const profile = await app.request(
     `${issuer}/api/me`,

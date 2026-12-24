@@ -13,17 +13,38 @@ export class RequestError extends Error {
   }
 }
 
-export async function api<T>(path: string, body?: unknown) {
+export async function api<T>(
+  path: string,
+  body?: unknown,
+  session?: string
+): Promise<T> {
   const response = await fetch(
     `/api/${path}`,
     body === undefined
       ? {}
       : {
           body: JSON.stringify(body),
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(session ? { "X-HS-Session": session } : {}),
+          },
           method: "POST",
         }
   );
+  const stale = response.headers.get("X-HS-Session");
+  if (
+    response.status === 428 &&
+    stale &&
+    !session &&
+    body !== undefined &&
+    path !== "finish"
+  ) {
+    const purpose = "reauth";
+    const optionsJSON = await api<Assertion>("options", { purpose }, stale);
+    const assertion = await startAuthentication({ optionsJSON });
+    await api("finish", { purpose, response: assertion }, stale);
+    return api<T>(path, body, stale);
+  }
   if (!response.ok) {
     throw new RequestError(response.status);
   }
@@ -55,7 +76,8 @@ export async function register(optionsJSON: Registration) {
 
 export async function passkey(
   purpose: "add" | "recover" | "claim",
-  code?: string
+  code?: string,
+  label?: string
 ) {
   const options = { code, purpose };
   const response =
@@ -66,5 +88,5 @@ export async function passkey(
       : await startRegistration({
           optionsJSON: await api<Registration>("options", options),
         });
-  return api<Result>("finish", { purpose, response });
+  return api<Result>("finish", { label, purpose, response });
 }

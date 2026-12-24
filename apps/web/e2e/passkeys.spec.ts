@@ -28,6 +28,33 @@ test("a discoverable credential signs back in, but its ceremony cannot be replay
   await expect(page.getByText("Copy prompt for agent")).toBeVisible();
   await page.getByRole("button", { name: "I’m human" }).click();
   await page.getByRole("link", { name: "Account settings" }).click();
+  await page.waitForURL("**/me");
+  const current = (await (await page.request.get("/api/me")).json()).sessions[0]
+    .id;
+  await page.route("**/api/me", async (route) => {
+    if (
+      route.request().method() === "POST" &&
+      !route.request().headers()["x-hs-session"]
+    ) {
+      await route.fulfill({
+        headers: { "X-HS-Session": current },
+        status: 428,
+      });
+      return;
+    }
+    await route.continue();
+  });
+  await page.getByLabel("Display name").fill("Confirmed");
+  const proof = page.waitForRequest(
+    (r) =>
+      r.url().endsWith("/api/finish") && r.postDataJSON().purpose === "reauth"
+  );
+  await page.getByText("Save name").click();
+  await proof;
+  await expect(page.getByText("Saved.", { exact: true })).toBeVisible();
+  const after = await (await page.request.get("/api/me")).json();
+  expect(after.name).toBe("Confirmed");
+  expect(after.sessions).toMatchObject([{ id: current }]);
   const req = await finish;
   const result = await page.request.post(req.url(), {
     data: req.postDataJSON(),
@@ -110,11 +137,16 @@ test("a second passkey can be labeled and revoked", async ({ page }) => {
   await page.getByText("I saved my codes").click();
   await page.waitForURL("**/me");
   await expect(page.getByRole("button", { name: "Add passkey" })).toBeEnabled();
+  await expect(
+    page.getByText("Used for this session", { exact: false })
+  ).toBeVisible();
+  await page.getByLabel("New passkey name").fill("Backup");
   await client.send("WebAuthn.removeVirtualAuthenticator", first);
   await add();
   await page.getByRole("button", { name: "Add passkey" }).click();
   const labels = page.getByLabel("Passkey label");
   await expect(labels).toHaveCount(2);
+  await expect(labels.last()).toHaveValue("Backup");
   await labels.last().fill("Laptop");
   const saved = page.waitForResponse(
     (r) => r.url().endsWith("/api/keys") && r.request().method() === "POST"

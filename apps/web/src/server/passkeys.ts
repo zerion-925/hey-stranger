@@ -128,6 +128,15 @@ passkeys.post("/options", async (c) => {
   if (purpose === "add" || purpose === "recover") {
     return replacementOptions(c, purpose, code);
   }
+  if (purpose === "reauth") {
+    const current = await requireSession(c);
+    const options = await generateAuthenticationOptions({
+      rpID: new URL(c.env.ISSUER).hostname,
+      userVerification: "required",
+    });
+    await remember(c, purpose, options.challenge, current.account, current.id);
+    return c.json(options);
+  }
   if (purpose !== "login" && purpose !== "autofill" && purpose !== "claim") {
     return reject();
   }
@@ -193,8 +202,12 @@ async function enroll(
   account: string,
   response: RegistrationResponseJSON,
   proof?: string,
-  recover = false
+  recover = false,
+  label = "Passkey"
 ) {
+  if (typeof label !== "string" || label.length > 50) {
+    return reject();
+  }
   const result = await verifyRegistrationResponse({
     ...expected(c, challenge),
     response,
@@ -209,12 +222,13 @@ async function enroll(
     : "(SELECT account FROM sessions WHERE account=? AND id=? AND expires>unixepoch())";
   return sql(
     c,
-    `INSERT INTO passkeys(id,account,public_key,counter) VALUES(?,${proof ? owner : "?"},?,?)`,
+    `INSERT INTO passkeys(id,account,public_key,counter,label,created) VALUES(?,${proof ? owner : "?"},?,?,?,unixepoch())`,
     id,
     account,
     ...(proof ? [proof] : []),
     isoBase64URL.fromBuffer(publicKey),
-    counter
+    counter,
+    label.trim() || "Passkey"
   );
 }
 async function authenticate(
@@ -257,7 +271,8 @@ async function finishLogin(
   id: string,
   time: number,
   claimHash: string | null,
-  expectedAccount: string | null
+  expectedAccount: string | null,
+  reauth = false
 ) {
   const { account, counter } = await authenticate(c, challenge, response);
   if (expectedAccount && expectedAccount !== account) {
@@ -282,13 +297,27 @@ async function finishLogin(
           ),
         ]
       : []),
+    ...(reauth
+      ? []
+      : [
+          sql(
+            c,
+            "INSERT INTO sessions SELECT ?,account,?,? FROM passkeys WHERE id=? AND account=? AND changes()=1",
+            id,
+            time,
+            time + lifetime,
+            response.id,
+            account
+          ),
+        ]),
     sql(
       c,
-      "INSERT INTO sessions SELECT ?,account,?,? FROM passkeys WHERE id=? AND account=? AND changes()=1",
-      id,
-      time,
-      time + lifetime,
+      `INSERT INTO session_proofs(session,credential,verified)
+      SELECT id,?,? FROM sessions WHERE id=? AND account=? AND expires>unixepoch() AND changes()=1
+      ON CONFLICT(session) DO UPDATE SET credential=excluded.credential,verified=excluded.verified`,
       response.id,
+      time,
+      id,
       account
     ),
   ]);
@@ -355,6 +384,13 @@ async function finishEnrollment(
         time,
         time + lifetime
       ),
+      sql(
+        c,
+        "INSERT INTO session_proofs(session,credential,verified) VALUES(?,?,?)",
+        id,
+        response.id,
+        time
+      ),
     ]);
   } catch (error) {
     // A second browser can register the same name during the passkey prompt.
@@ -373,8 +409,29 @@ async function finishEnrollment(
   return next.codes;
 }
 
+async function confirmSession(
+  c: Ctx,
+  record: Challenge,
+  response: AuthenticationResponseJSON
+) {
+  const current = await requireSession(c);
+  if (record.proof !== current.id || record.account !== current.account) {
+    return reject();
+  }
+  await finishLogin(
+    c,
+    record.challenge,
+    response,
+    current.id,
+    now(),
+    null,
+    current.account,
+    true
+  );
+  return c.json({ ok: true });
+}
 passkeys.post("/finish", async (c) => {
-  const { purpose, response } = (await c.req.json().catch(reject)) ?? {};
+  const { purpose, response, label } = (await c.req.json().catch(reject)) ?? {};
   if (
     typeof purpose !== "string" ||
     typeof response?.id !== "string" ||
@@ -393,17 +450,28 @@ passkeys.post("/finish", async (c) => {
   if (record === null) {
     return reject();
   }
+  if (purpose === "reauth") {
+    return confirmSession(c, record, response);
+  }
   const token = secret();
   const id = await hash(token);
   const time = now();
   let codes: string[] | null = null;
   if (purpose === "add" && record.account && record.proof) {
-    const current = await requireSession(c, true);
-    if (current.id !== record.proof) {
+    const current = await requireSession(c);
+    if (current.verified < now() - 300 || current.id !== record.proof) {
       return reject();
     }
     await (
-      await enroll(c, record.challenge, record.account, response, record.proof)
+      await enroll(
+        c,
+        record.challenge,
+        record.account,
+        response,
+        record.proof,
+        false,
+        label
+      )
     ).run();
     return c.json({ ok: true });
   }

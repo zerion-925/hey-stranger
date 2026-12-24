@@ -42,7 +42,7 @@ function Settings() {
       await load();
     } catch {
       setMessage(
-        "Check your input or sign in again. Changes need a recent passkey sign-in."
+        "Change not saved. Check your input and confirm with your passkey."
       );
     }
   }
