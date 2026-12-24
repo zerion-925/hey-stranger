@@ -21,6 +21,7 @@ function connect(issuer: string, callbackPath: string) {
 }
 interface StrangerState {
   checkSession: Client["checkSession"];
+  checkSessionStatus: Client["checkSessionStatus"];
   error: Error | null;
   identity: Snapshot["identity"];
   lastCheck: ReturnType<Client["getLastCheck"]>;
@@ -68,6 +69,8 @@ export function useStranger(
   const snapshot = state?.issuer === issuer ? state.snapshot : null;
   return {
     checkSession: () => connect(issuer, callbackPath).client.checkSession(),
+    checkSessionStatus: () =>
+      connect(issuer, callbackPath).client.checkSessionStatus(),
     error,
     identity: snapshot?.identity ?? null,
     lastCheck: state?.issuer === issuer ? state.lastCheck : null,

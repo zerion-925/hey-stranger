@@ -17,4 +17,4 @@ function Login() {
 
 To use the alternative callback, serve `/hey-stranger/callback` and call `useStranger(issuer, { callbackPath: "/hey-stranger/callback" })` on both pages. Successful sign-in returns to the starting page, including its query and fragment. Use `signIn({ returnTo: "/tasks" })` to choose a local path instead.
 
-Call `checkSession()` on the hook result to check current approval. Pass `{ checkOnFocus: true }` as the second hook argument to check on window focus. Read `lastCheck` for the latest result. See [session behavior](https://hey-stranger.xyz/docs/sessions).
+Call `checkSession()` on the hook result for a boolean or `checkSessionStatus()` for the detailed result. Pass `{ checkOnFocus: true }` as the second hook argument to check on window focus. Read `lastCheck` for the latest result. See [session behavior](https://hey-stranger.xyz/docs/sessions).

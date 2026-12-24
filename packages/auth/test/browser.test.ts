@@ -97,13 +97,14 @@ it("shares checks, preserves identity during outages and keeps pending login aft
   vi.stubGlobal("fetch", submit);
   expect(
     await Promise.all([
-      client.checkSession(),
+      client.checkSessionStatus(),
       createStranger(issuer).checkSession(),
     ])
-  ).toEqual(["unavailable", "unavailable"]);
+  ).toEqual(["unavailable", false]);
   expect(submit).toHaveBeenCalledOnce();
   expect(storage.get(key)).toBe(token);
-  expect(await client.checkSession()).toBe("revoked");
+  expect(await client.checkSession()).toBe(false);
+  expect(client.getLastCheck()).toBe("revoked");
   expect(storage.has(key)).toBeFalsy();
   expect(storage.has(pending)).toBeTruthy();
 });

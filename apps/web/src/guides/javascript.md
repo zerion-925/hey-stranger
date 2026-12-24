@@ -58,7 +58,7 @@ Send `auth.getIdentity().identity.token` to your [server](/docs/server) only whe
 - `handleCallback({ autoRedirect })` consumes a matching callback once. The hosted script calls it for you and exposes `ready`.
 - `getIdentity()` returns `identity` and a status of `active`, `expired` or `signed-out`. Browser claims are for display only.
 - `subscribe(render)` returns an unsubscribe function. Clients for the same issuer share changes in this tab.
-- `checkSession()` checks current app approval. `getLastCheck()` reads the last result. [Monitoring](/docs/sessions) is opt-in.
+- `checkSession()` returns true only for active approval. `checkSessionStatus()` returns the detailed result. `getLastCheck()` reads the last result. [Monitoring](/docs/sessions) is opt-in.
 - `signOut()` clears the local identity and pending sign-in.
 
 ## Static hosting

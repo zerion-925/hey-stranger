@@ -94,6 +94,22 @@ for (const example of ["hosted", "react"]) {
         const check = page.waitForResponse("**/session/check");
         await page.evaluate(() => window.dispatchEvent(new Event("focus")));
         expect((await check).ok()).toBe(true);
+      } else {
+        expect(
+          await page.evaluate(() => window.HeyStranger.checkSession())
+        ).toBe(true);
+        await page.route("**/session/check", (intercept) =>
+          intercept.fulfill({
+            headers: { "Access-Control-Allow-Origin": "*" },
+            status: 503,
+          })
+        );
+        expect(
+          await page.evaluate(() => window.HeyStranger.checkSession())
+        ).toBe(false);
+        expect(
+          await page.evaluate(() => window.HeyStranger.checkSessionStatus())
+        ).toBe("unavailable");
       }
       await page.getByText("Logout").click();
       await expect(page.getByText("signed-out")).toBeVisible();

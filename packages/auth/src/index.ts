@@ -224,7 +224,7 @@ export function createStranger(
     tab.callback = { href: url.href, path: callbackPath, promise };
     return promise;
   }
-  function checkSession(): Promise<Check> {
+  function checkSessionStatus(): Promise<Check> {
     const { identity, status } = getIdentity();
     if (!identity) {
       return Promise.resolve(status);
@@ -259,6 +259,9 @@ export function createStranger(
     tab.checking = { promise, token };
     return promise;
   }
+  async function checkSession() {
+    return (await checkSessionStatus()) === "active";
+  }
   function startSessionMonitor() {
     const check = () => {
       checkSession().catch(() => undefined);
@@ -278,6 +281,7 @@ export function createStranger(
   }
   return {
     checkSession,
+    checkSessionStatus,
     getIdentity,
     getLastCheck: () => tab.lastCheck,
     handleCallback,

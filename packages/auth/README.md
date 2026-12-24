@@ -16,7 +16,7 @@ The browser returns to the starting path, query and fragment after successful si
 
 The default callback is `/auth/callback`. The only alternative is `/hey-stranger/callback`. Set `{ callbackPath: "/hey-stranger/callback" }` as the second argument to `createStranger` on both pages.
 
-Use `await auth.checkSession()` to check approval manually. Call `const stop = auth.startSessionMonitor()` to check on window focus. Use `auth.getLastCheck()` from a subscription and call `stop()` on cleanup. An unavailable check preserves local state.
+Use `await auth.checkSession()` for a boolean or `await auth.checkSessionStatus()` for the detailed result. Call `const stop = auth.startSessionMonitor()` to check on window focus. Use `auth.getLastCheck()` from a subscription and call `stop()` on cleanup. An unavailable check preserves local state.
 
 ## Server verification
 
