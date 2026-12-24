@@ -3,16 +3,22 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 function Example() {
-  const { identity, status, error, signIn, signOut } = useStranger(
-    "http://localhost:4173",
-    { callbackPath: "/hey-stranger/callback" }
-  );
+  const { identity, status, error, signIn, signOut, checkSession, lastCheck } =
+    useStranger("http://localhost:4173", {
+      callbackPath: "/hey-stranger/callback",
+      checkOnFocus: true,
+    });
   if (status === "loading") {
     return null;
   }
   return (
     <>
       <p>{error?.message ?? status}</p>
+      {!!identity && (
+        <button onClick={checkSession} type="button">
+          Check {lastCheck}
+        </button>
+      )}
       <button
         onClick={
           identity

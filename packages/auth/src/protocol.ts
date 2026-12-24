@@ -136,3 +136,49 @@ export async function exchangeCode(
   }
   return result.id_token;
 }
+
+export type VerificationFailure =
+  | "expired"
+  | "invalid_token"
+  | "revoked"
+  | "unavailable";
+
+export async function approval(
+  issuer: string,
+  token: string,
+  appOrigin?: string
+): Promise<VerificationFailure | "active"> {
+  try {
+    const headers = new Headers({ Authorization: `Bearer ${token}` });
+    if (appOrigin) {
+      headers.set("Origin", appOrigin);
+    }
+    const response = await fetch(`${issuer}/session/check`, {
+      cache: "no-store",
+      credentials: "omit",
+      headers,
+      method: "POST",
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (response.status !== 200 && response.status !== 401) {
+      return "unavailable";
+    }
+    const { status, reason } = await response.json();
+    if (response.status === 200 && status === "active") {
+      return "active";
+    }
+    if (
+      response.status === 401 &&
+      status === "login_required" &&
+      (reason === "expired" ||
+        reason === "revoked" ||
+        reason === "invalid_token")
+    ) {
+      return reason;
+    }
+  } catch {
+    // A network failure or an unreadable response says nothing about approval.
+  }
+  return "unavailable";
+}
