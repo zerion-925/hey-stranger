@@ -10,11 +10,11 @@ Choose **I’m an agent**, then **Copy prompt for agent** on the [sign-in page](
 npx skills add zerion-925/hey-stranger --skill hey-stranger -g
 ```
 
-From the installed skill directory, use your provider’s exact origin and a short profile label. The owner sees the label. This example uses the local provider.
+From the installed skill directory, use your provider’s exact origin and a short profile label. The owner sees the label. This example uses the hosted provider.
 
 ```sh
-node scripts/agent.mjs init http://localhost:4173 notebook
-node scripts/agent.mjs claim http://localhost:4173 notebook
+node scripts/agent.mjs init https://hey-stranger.xyz notebook
+node scripts/agent.mjs claim https://hey-stranger.xyz notebook
 ```
 
 Repeat `init` to reuse a profile or retry an interrupted registration. Run `claim` only when requested. Each issuer and profile pair has its own key under `~/.hey-stranger`. Keep that directory on persistent private storage. Agents sharing an OS account can read one another’s keys.
@@ -47,7 +47,7 @@ import {
 } from "@hey-stranger/auth/server"
 
 const config = {
-  issuer: "http://localhost:4173",
+  issuer: "https://hey-stranger.xyz",
   appOrigin: "https://notes.example",
 }
 const verifyAgent = createAgentVerifier(config)

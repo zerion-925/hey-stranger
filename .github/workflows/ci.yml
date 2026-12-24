@@ -27,6 +27,7 @@ jobs:
       - run: pnpm knip
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm check:packages
       - run: pnpm --filter @hey-stranger/web exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - run: pnpm --filter @hey-stranger/web test:node

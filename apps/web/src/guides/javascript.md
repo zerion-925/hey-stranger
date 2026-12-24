@@ -1,18 +1,20 @@
 # JavaScript
 
-Serve the same HTML on the app root and `/auth/callback`. This example loads the script from a [local production build](/docs/self-hosting). Use your trusted HTTPS issuer in production.
+Serve the same HTML on the app root and `/auth/callback`. For [self-hosting](/docs/self-hosting), load the script from your provider’s HTTPS origin.
 
 ```html
 <button id="login" disabled>Sign in</button>
 <p role="status"></p>
-<script src="http://localhost:4173/hey-stranger.js"></script>
+<script src="https://hey-stranger.xyz/hey-stranger.js"></script>
 <script>
   const auth = window.HeyStranger
   const button = document.querySelector("#login")
   function render() {
     const { identity } = auth.getIdentity()
     button.textContent = identity ? "Sign out" : "Sign in"
-    button.onclick = identity ? auth.signOut : () => auth.signIn()
+    button.onclick = identity ? auth.signOut : () => auth.signIn().catch(error => {
+      document.querySelector("p").textContent = error.message
+    })
     button.disabled = false
   }
   auth.subscribe(render)
@@ -30,7 +32,7 @@ With the workspace build of `@hey-stranger/auth`, replace the script tag and ini
 ```js
 import { createStranger } from "@hey-stranger/auth"
 
-const auth = createStranger("http://localhost:4173")
+const auth = createStranger("https://hey-stranger.xyz")
 await auth.handleCallback()
 ```
 
@@ -49,3 +51,16 @@ Set `data-auto-redirect="false"` on its script tag or use `auth.handleCallback({
 ## Verify the result
 
 Send `auth.getIdentity().identity.token` to your [server](/docs/server) only when an identity exists. Keep tokens out of URLs and logs. The browser can display the signed-in state but cannot decide access to server data.
+
+## Browser API
+
+- `signIn({ displayName, returnTo })` starts a redirect. Both options are optional. Catch rejections to explain when session storage is blocked.
+- `handleCallback({ autoRedirect })` consumes a matching callback once. The hosted script calls it for you and exposes `ready`.
+- `getIdentity()` returns `identity` and a status of `active`, `expired` or `signed-out`. Browser claims are for display only.
+- `subscribe(render)` returns an unsubscribe function. Clients for the same issuer share changes in this tab.
+- `checkSession()` checks current app approval. `getLastCheck()` reads the last result. [Monitoring](/docs/sessions) is opt-in.
+- `signOut()` clears the local identity and pending sign-in.
+
+## Static hosting
+
+Serve your app shell at the callback path with an internal rewrite. For example, on Cloudflare Pages put `/auth/callback /index.html 200` in `_redirects`. Keep the original path and query visible to the client. A redirect to the homepage loses the callback.

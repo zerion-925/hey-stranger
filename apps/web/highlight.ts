@@ -17,7 +17,15 @@ export const highlight: Plugin = {
   enforce: "pre",
   async load(id) {
     if (id.endsWith(".md?guide")) {
-      const source = await readFile(id.slice(0, -"?guide".length), "utf8");
+      let source = await readFile(id.slice(0, -"?guide".length), "utf8");
+      if (id.endsWith("/server.md?guide")) {
+        const file = new URL("./examples/session.mjs", import.meta.url);
+        this.addWatchFile(file.pathname);
+        const sessionSource = await readFile(file, "utf8");
+        source = source.replace("<!-- session.mjs -->", () =>
+          sessionSource.trim()
+        );
+      }
       const highlighter = await shiki;
       const markdown = new Marked({
         renderer: {

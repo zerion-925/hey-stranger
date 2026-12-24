@@ -2,6 +2,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { createStrangerVerifier } from "@hey-stranger/auth/server";
 import { expect, test } from "@playwright/test";
+import { sessionApp } from "../examples/session.mjs";
 import { signup } from "./signup";
 
 test("the sign-in switcher replaces the actions and keeps focus", async ({
@@ -162,14 +163,9 @@ test("the homepage example signs in from a separate app origin", async ({
       transport: "internal",
     },
   });
-  let accept = false;
+  let handle: ReturnType<typeof sessionApp>;
   const app = createServer((req, res) => {
-    if (req.url === "/api/session") {
-      res.writeHead(accept ? 204 : 401).end();
-      return;
-    }
-    res.writeHead(200, { "Content-Type": "text/html" });
-    res.end(req.url === "/" ? login : callback);
+    handle(req, res);
   });
   app.listen(0, "127.0.0.1");
   await once(app, "listening");
@@ -179,6 +175,20 @@ test("the homepage example signs in from a separate app origin", async ({
       throw new Error("Missing test app address");
     }
     const appOrigin = `http://127.0.0.1:${address.port}`;
+    const verify = createStrangerVerifier({
+      appOrigin,
+      authorizationCheck: "required",
+      issuer,
+    });
+    handle = sessionApp({ appOrigin, callback, login, verify });
+    expect((await page.request.get(`${appOrigin}/api/me`)).status()).toBe(401);
+    expect(
+      (
+        await page.request.post(`${appOrigin}/api/session`, {
+          headers: { Authorization: "Bearer invalid", Origin: appOrigin },
+        })
+      ).status()
+    ).toBe(401);
     await page.goto(appOrigin);
     await page.getByRole("button", { exact: true, name: "Sign in" }).click();
     await signup(page);
@@ -187,11 +197,9 @@ test("the homepage example signs in from a separate app origin", async ({
     const retry = page.getByRole("link", { name: "Sign-in failed. Try again" });
     await retry.click();
     await page.getByRole("button", { exact: true, name: "Sign in" }).click();
-    await page.getByText("Allow", { exact: true }).click();
-    await retry.click();
-    accept = true;
+
     const session = page.waitForRequest(`${appOrigin}/api/session`);
-    await page.getByRole("button", { exact: true, name: "Sign in" }).click();
+    await page.getByText("Allow", { exact: true }).click();
     const request = await session;
     await expect(
       page.getByRole("button", { exact: true, name: "Sign in" })
@@ -199,8 +207,23 @@ test("the homepage example signs in from a separate app origin", async ({
     expect(request.method()).toBe("POST");
     const token =
       request.headers().authorization?.slice("Bearer ".length) ?? "";
-    const verify = createStrangerVerifier({ appOrigin, issuer });
-    expect((await verify(token)).userId).toBeTruthy();
+    const { userId } = await verify(token);
+    await page.reload();
+    expect(
+      await (await page.request.get(`${appOrigin}/api/me`)).json()
+    ).toMatchObject({ issuer, userId });
+    const logout = `${appOrigin}/api/logout`;
+    expect(
+      (
+        await page.request.post(logout, { headers: { Origin: issuer } })
+      ).status()
+    ).toBe(403);
+    expect(
+      (
+        await page.request.post(logout, { headers: { Origin: appOrigin } })
+      ).status()
+    ).toBe(204);
+    expect((await page.request.get(`${appOrigin}/api/me`)).status()).toBe(401);
   } finally {
     app.close();
   }
