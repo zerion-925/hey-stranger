@@ -21,7 +21,8 @@ account.get("/me", async (c) => {
       ).first(),
       sql(
         c,
-        "SELECT id,label FROM passkeys WHERE account=? ORDER BY rowid",
+        "SELECT id,label,created,EXISTS(SELECT 1 FROM session_proofs WHERE session=? AND credential=id) AS current FROM passkeys WHERE account=? ORDER BY rowid",
+        s.id,
         s.account
       ).all(),
       sql(

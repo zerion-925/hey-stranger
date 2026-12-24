@@ -20,19 +20,23 @@ function connect(issuer: string, callbackPath: string) {
   return next;
 }
 interface StrangerState {
+  checkSession: Client["checkSession"];
+  checkSessionStatus: Client["checkSessionStatus"];
   error: Error | null;
   identity: Snapshot["identity"];
+  lastCheck: ReturnType<Client["getLastCheck"]>;
   signIn: (fields?: SignInOptions) => Promise<void>;
   signOut: () => void;
   status: Snapshot["status"] | "loading";
 }
 export function useStranger(
   issuer: string,
-  { callbackPath = "/auth/callback" } = {}
+  { callbackPath = "/auth/callback", checkOnFocus = false } = {}
 ): StrangerState {
   const [state, setState] = useState<{
     issuer: string;
     snapshot: Snapshot;
+    lastCheck: StrangerState["lastCheck"];
   } | null>(null);
   const [error, setError] = useState<Error | null>(null);
   useEffect(() => {
@@ -40,10 +44,16 @@ export function useStranger(
     const { client, ready } = connect(issuer, callbackPath);
     function refresh() {
       if (live) {
-        setState({ issuer, snapshot: client.getIdentity() });
+        setState({
+          issuer,
+          lastCheck: client.getLastCheck(),
+          snapshot: client.getIdentity(),
+        });
       }
     }
     const unsubscribe = client.subscribe(refresh);
+    const stop = checkOnFocus ? client.startSessionMonitor() : undefined;
+    setError(null);
     ready.then(refresh).catch((e) => {
       if (live) {
         setError(e);
@@ -52,13 +62,18 @@ export function useStranger(
     });
     return () => {
       live = false;
+      stop?.();
       unsubscribe();
     };
-  }, [issuer, callbackPath]);
+  }, [issuer, callbackPath, checkOnFocus]);
   const snapshot = state?.issuer === issuer ? state.snapshot : null;
   return {
+    checkSession: () => connect(issuer, callbackPath).client.checkSession(),
+    checkSessionStatus: () =>
+      connect(issuer, callbackPath).client.checkSessionStatus(),
     error,
     identity: snapshot?.identity ?? null,
+    lastCheck: state?.issuer === issuer ? state.lastCheck : null,
     signIn: (fields?: SignInOptions) =>
       connect(issuer, callbackPath).client.signIn(fields).catch(setError),
     signOut: () => {

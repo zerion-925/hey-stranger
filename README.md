@@ -46,11 +46,11 @@ Open `/me` to set an optional display name, disconnect apps, end sessions or del
 
 ## Plain HTML
 
-Serve the app at `/auth/callback` or set `data-callback-path="/hey-stranger/callback"` on the script on both pages. Successful browser sign-in returns to the starting page. Choose a different local path with `signIn({ returnTo: "/dashboard" })`. Replace the example issuer with the provider origin. The production build serves both the current script and a versioned script such as `/hey-stranger-0.2.0.js`. A copied script may set `data-issuer` to the trusted provider origin.
+Serve the app at `/auth/callback` or set `data-callback-path="/hey-stranger/callback"` on the script on both pages. Successful browser sign-in returns to the starting page. Choose a different local path with `signIn({ returnTo: "/dashboard" })`. Replace the example issuer with the provider origin. The production build serves both the current script and a versioned script such as `/hey-stranger-0.3.0.js`. A copied script may set `data-issuer` to the trusted provider origin.
 
 ```html
 <button id="login">Sign in</button>
-<script src="https://id.example/hey-stranger.js"></script>
+<script src="https://hey-stranger.xyz/hey-stranger.js"></script>
 <script>
   const auth = window.HeyStranger
   auth.ready.then(() => {
@@ -69,7 +69,7 @@ Users choose a unique pseudonymous username and create a discoverable passkey. R
 
 Download the ten recovery codes once and keep them offline. Add a backup passkey under **Passkeys** in account settings. Starting recovery at `/recover` consumes one code even if you cancel enrollment. Successful recovery replaces every passkey, provider session and recovery code while keeping all app IDs. Losing all passkeys and codes locks you out permanently.
 
-The authorization code expires in two minutes. Only `/auth/callback` and `/hey-stranger/callback` are accepted. The code is bound to the exact redirect URL. Use HTTPS except for local loopback development. Access to a provider session can last 30 days. The app receives a five-minute identity token, with no refresh token. A new sign-in can reuse provider consent. Online checks validate current app approval. Offline verification remains valid until expiry. Deleting a provider account does not erase app records or terminate independent app sessions. This is a code flow with PKCE, without full OpenID Connect support.
+The authorization code expires in two minutes. Only `/auth/callback` and `/hey-stranger/callback` are accepted. The code is bound to the exact redirect URL. Use HTTPS except for local loopback development. Access to a provider session can last 30 days. The app receives a five-minute identity token, with no refresh token. A new sign-in can reuse provider consent. Online checks validate current app approval. Offline verification remains valid until expiry. Deleting a provider account does not erase app records or terminate independent app sessions. The [discovery document](https://hey-stranger.xyz/.well-known/openid-configuration) describes this code flow with PKCE. Full OpenID Connect is outside its scope.
 
 ## Hosting
 
@@ -107,4 +107,8 @@ Open `http://localhost:4173`. SQLite migrations run on startup. For production, 
 
 Both SDK manifests stay private during development. `pnpm check:packages` builds both packages, packs with pnpm to resolve workspace ranges, installs the tarballs in a temporary npm project and imports the browser, server and React entry points. It does not publish.
 
-For an approved release, confirm npm scope ownership and licensing, choose compatible versions, remove the private flag only on the two SDKs and review the packed files. Publish the auth package first, followed by React. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for later releases. Build the hosted script from that same auth version. Preserve previous immutable versioned assets when updating the deployment. Keep the unversioned URL revalidated.
+For an approved release, confirm npm scope ownership, choose compatible versions, remove the private flag only on the two SDKs and review the packed files. Publish the auth package first, followed by React. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for later releases. Build the hosted script from that same auth version. Only the current versioned file ships. Keep the unversioned URL revalidated.
+
+## License
+
+The repository and both SDKs use the [MIT License](LICENSE).

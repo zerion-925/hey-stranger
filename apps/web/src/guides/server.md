@@ -1,59 +1,47 @@
 # Server verification
 
-Use the server export of the workspace auth package. Configure both origins yourself. Never derive them from a token or an untrusted request header.
+The app owns its session. This Node example accepts a Hey Stranger token at `POST /api/session`, creates an opaque cookie, protects `GET /api/me` and signs out at `POST /api/logout`. Those routes live on your app’s origin.
 
-```ts
-import { createStrangerVerifier } from "@hey-stranger/auth/server"
+## Run the example
 
-const config = {
-  issuer: "http://localhost:4173",
-  appOrigin: "http://localhost:3000",
-  callbackPath: "/auth/callback",
-}
-const verify = createStrangerVerifier(config)
+[Install the auth SDK](/docs#install-the-sdk) in an empty app folder. Save the three [homepage snippets](/) in that folder as `login.html`, `callback.html` and `server.mjs`, in order. Save this helper alongside them as `session.mjs`.
 
-export async function identify(token: string) {
-  const { issuer, userId } = await verify(token)
-  return { issuer, userId }
-}
+```js
+<!-- session.mjs -->
 ```
 
-Pass the token from your browser client to this function on the server. Return HTTP 401 when credentials are missing or verification fails. Keep the full verified issuer and subject together as the account key. Your app decides which records that account may access.
+Run `node server.mjs` and open `http://127.0.0.1:3000`. Keep that exact address throughout. Sign in and visit `/api/me` to see the verified issuer and user ID. Reload to check the cookie. From the app’s console, run the following to sign out, then check that `/api/me` returns 401.
 
-The verifier checks the ES256 signature against the issuer’s public keys, audience, issuer, subject, token ID and lifetime. Set `authorizationCheck: "required"` in the verifier options when you need a live approval check.
-
-## Handle the redirect on the server
-
-If your backend owns login, let it handle the entire transaction. Use these helpers from `@hey-stranger/auth` with the configuration above. The example assumes your framework supplies a login store and a session store.
-
-```ts
-import {
-  createPkceBundle, createSignInUrl, parseCallback, exchangeCode, safeReturnTo
-} from "@hey-stranger/auth"
-
-// GET /login
-const login = new URL(request.url, config.appOrigin)
-const pending = {
-  ...await createPkceBundle(),
-  returnTo: safeReturnTo(login.searchParams.get("returnTo")),
-}
-await loginStore.save(request, response, pending, { maxAge: 600 })
-response.redirect(createSignInUrl({ ...config, ...pending }))
+```js
+await fetch("/api/logout", { method: "POST" })
+HeyStranger.signOut()
 ```
 
-For example, link to `/login?returnTo=/tasks` to return to the task list. Keep the destination in the login store. Never take it from the callback query. To use `/hey-stranger/callback`, change both `config.callbackPath` and the route below.
+This single-process example keeps sessions in memory for one hour. Restarting clears them. For production, use a durable session store with expiry and set `appOrigin` to your exact HTTPS origin. Keep the issuer fixed in server configuration. Use the verified issuer and user ID together to look up your records.
 
-Bind the pending transaction to a random, Secure, HttpOnly, SameSite=Lax cookie. Keep the verifier on the server. Consume the transaction once, even on denial.
+## Verification errors
 
-```ts
-// GET /auth/callback
-const { state, verifier, returnTo } = await loginStore.take(request, response)
-const url = new URL(request.url, config.appOrigin)
-const code = parseCallback(url, state, config.callbackPath)
-const token = await exchangeCode({ ...config, code, verifier })
-const account = await identify(token)
-await appSessions.create(response, account)
-response.redirect(safeReturnTo(returnTo))
-```
+`createStrangerVerifier` checks the ES256 signature, issuer, audience, human subject, token ID and lifetime. Set `authorizationCheck: "required"` to also check live approval. The default offline mode can accept a revoked token until it expires.
 
-On any error stop before issuing a session. Set `Cache-Control: no-store` and `Referrer-Policy: no-referrer` on the callback. Redact callback queries and authorization headers in logs. Learn about [session expiry](/docs/sessions).
+Catch `VerificationError` from `@hey-stranger/auth/server`. Deny access on every failure.
+
+- Return 401 for `invalid_token`, `expired` or `revoked`. The user can sign in again.
+- Return 503 for `unavailable`. Keep existing app sessions intact and retry later. Sending someone back through sign-in won’t fix an outage.
+
+## Server-side callbacks
+
+For a backend-owned redirect, import the helpers from `@hey-stranger/auth`. Use `createPkceBundle()` and save its state, verifier and `safeReturnTo(localPath)` server-side for up to ten minutes. Bind this transaction to a random Secure, HttpOnly, SameSite=Lax cookie. Redirect with `createSignInUrl({ issuer, appOrigin, ...bundle })`.
+
+At `/auth/callback`, match state and path before atomically consuming the transaction, including a matching denial. Use `parseCallback(url, state)`, then `exchangeCode({ issuer, appOrigin, code, verifier })`. Verify the token before creating an app session. Redirect only to the saved local path. For the alternate route pass `callbackPath` to both helpers and as the third argument to `parseCallback`.
+
+Use `Cache-Control: no-store` and `Referrer-Policy: no-referrer` on the callback. Redact authorization headers and callback queries in logs.
+
+## Cloudflare Workers
+
+Use a compatibility date of 2026-12-22 or later, or enable [fetch_redirect_error](https://developers.cloudflare.com/workers/configuration/compatibility-flags/) on older Workers. The SDK rejects redirects during token exchange and live checks. The example above uses Node’s HTTP server. In a Worker use the same verifier inside your fetch handler and store sessions in D1 or your app’s existing store.
+
+## Discovery
+
+Read the [discovery document](/.well-known/openid-configuration) from your configured issuer for the authorization endpoint, token endpoint, public keys and supported claims. Check the returned issuer against your configuration. Hey Stranger uses a public authorization code flow with S256 PKCE and pairwise subjects. Discovery describes that flow. Generic clients that require full OpenID Connect, registration, UserInfo or refresh tokens aren’t supported.
+
+See the [OpenAPI reference](/openapi.json) for request parameters and [session lifetimes](/docs/sessions) for expiry and logout.

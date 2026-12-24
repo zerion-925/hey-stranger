@@ -34,6 +34,7 @@ const index = [
   "- [Install the skill](/skill.md)",
   "- [Skill files](/.well-known/skills/index.json)",
   "- [Public API](/openapi.json)",
+  "- [Provider discovery](/.well-known/openid-configuration)",
   "",
   "## Pages",
   ...publicPages.map((page) => `- [${page.title}](${page.markdown})`),

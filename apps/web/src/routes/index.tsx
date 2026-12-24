@@ -74,6 +74,11 @@ function Home() {
           >
             <summary>{example.label}</summary>
             <Snippet {...example} />
+            {example.name === "Server" && (
+              <a className="text-link" href="/docs/server">
+                Get session.mjs and run the example
+              </a>
+            )}
           </details>
         ))}
         <nav aria-label="Developer guides" className="integrations">

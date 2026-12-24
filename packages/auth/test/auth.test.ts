@@ -33,9 +33,20 @@ it("validates state on success and denial", async () => {
 it("verifies signed identity and rejects wrong audiences, expiry and online revocation", async () => {
   const pair = await generateKeyPair("ES256");
   const key = await exportJWK(pair.publicKey);
+  let failure = 401;
   const server = createServer((req, res) => {
+    if (failure === 503) {
+      res.writeHead(503).end();
+      return;
+    }
     if (req.url === "/session/check") {
-      res.writeHead(401).end();
+      res
+        .writeHead(failure)
+        .end(
+          failure === 401
+            ? JSON.stringify({ reason: "revoked", status: "login_required" })
+            : "broken"
+        );
       return;
     }
     res.end(JSON.stringify({ keys: [key] }));
@@ -66,7 +77,12 @@ it("verifies signed identity and rejects wrong audiences, expiry and online revo
       verify(await issue("5m", { act: { sub: "agent:xyz" } }))
     ).rejects.toThrow();
     await expect(verify(await issue("5m", {}, "agent:xyz"))).rejects.toThrow();
-    await expect(verify(await issue("-1s"))).rejects.toThrow();
+    await expect(verify(await issue("-1s"))).rejects.toMatchObject({
+      reason: "expired",
+    });
+    await expect(verify("bad")).rejects.toMatchObject({
+      reason: "invalid_token",
+    });
     await expect(
       createStrangerVerifier({ appOrigin: "https://evil.example", issuer })(
         token
@@ -78,7 +94,22 @@ it("verifies signed identity and rejects wrong audiences, expiry and online revo
         authorizationCheck: "required",
         issuer,
       })(token)
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ reason: "revoked" });
+    const online = createStrangerVerifier({
+      appOrigin,
+      authorizationCheck: "required",
+      issuer,
+    });
+    for (const status of [200, 429, 503]) {
+      failure = status;
+      // biome-ignore lint/performance/noAwaitInLoops: The test server returns one failure mode at a time.
+      await expect(online(token)).rejects.toMatchObject({
+        reason: "unavailable",
+      });
+    }
+    await expect(
+      createStrangerVerifier({ appOrigin, issuer })(token)
+    ).rejects.toMatchObject({ reason: "unavailable" });
   } finally {
     server.close();
   }

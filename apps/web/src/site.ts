@@ -15,7 +15,7 @@ export function quickstart(issuer: string) {
   return [
     {
       code: `${script}
-<button onclick="HeyStranger.signIn()">Sign in</button>`,
+<button onclick="HeyStranger.signIn().catch(e => this.textContent = e.message)">Sign in</button>`,
       label: "Add a sign-in button",
       lang: "html",
       name: "JavaScript",
@@ -33,8 +33,11 @@ export function quickstart(issuer: string) {
       method: "POST",
       headers: { Authorization: "Bearer " + identity.token }
     })
-    if (!res.ok) throw new Error()
-    location.replace(location.origin + returnTo)
+    if (res.status === 503) {
+      result.textContent = "Service unavailable. Reload the app later."
+      result.href = "/"
+    } else if (!res.ok) throw new Error()
+    else location.replace(location.origin + returnTo)
   } catch {
     result.textContent = "Sign-in failed. Try again"
     result.href = "/"
@@ -45,17 +48,22 @@ export function quickstart(issuer: string) {
       name: "Callback",
     },
     {
-      code: `import { createStrangerVerifier }
+      code: `import { createServer } from "node:http"
+import { readFileSync } from "node:fs"
+import { createStrangerVerifier }
   from "@hey-stranger/auth/server"
+import { sessionApp } from "./session.mjs"
 
+const appOrigin = "http://127.0.0.1:3000"
 const verify = createStrangerVerifier({
-  issuer: "${issuer}",
-  appOrigin: "https://your-app.example"
+  issuer: "${issuer}", appOrigin,
+  authorizationCheck: "required"
 })
-export async function identify(token) {
-  const { userId } = await verify(token)
-  return userId
-}`,
+createServer(sessionApp({
+  appOrigin, verify,
+  login: readFileSync("login.html"),
+  callback: readFileSync("callback.html")
+})).listen(3000, "127.0.0.1")`,
       label: "Verify the token on your server",
       lang: "js",
       name: "Server",

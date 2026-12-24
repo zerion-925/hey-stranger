@@ -65,3 +65,16 @@ it.each([
   const { callback } = await import("../server/authorization");
   expect(() => callback(redirect)).toThrow();
 });
+
+it("bases discovery on the configured issuer and rejects a different host", async () => {
+  const env = { ISSUER: "https://self.example" };
+  const path = "/.well-known/openid-configuration";
+  expect(
+    (await app.request(`https://other.example${path}`, {}, env)).status
+  ).toBe(400);
+  const result = await app.request(env.ISSUER + path, {}, env);
+  expect(await result.json()).toMatchObject({
+    issuer: env.ISSUER,
+    token_endpoint: `${env.ISSUER}/token`,
+  });
+});

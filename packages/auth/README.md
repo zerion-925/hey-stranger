@@ -5,7 +5,7 @@ Use an exact issuer and application origin. Serve a dedicated callback at `/auth
 ```ts
 import { createStranger } from "@hey-stranger/auth"
 
-const auth = createStranger("https://id.example")
+const auth = createStranger("https://hey-stranger.xyz")
 await auth.handleCallback()
 const { identity, status } = auth.getIdentity()
 button.onclick = () => auth.signIn({ displayName: true })
@@ -16,34 +16,24 @@ The browser returns to the starting path, query and fragment after successful si
 
 The default callback is `/auth/callback`. The only alternative is `/hey-stranger/callback`. Set `{ callbackPath: "/hey-stranger/callback" }` as the second argument to `createStranger` on both pages.
 
-## Server cookie example
+Use `await auth.checkSession()` for a boolean or `await auth.checkSessionStatus()` for the detailed result. Call `const stop = auth.startSessionMonitor()` to check on window focus. Use `auth.getLastCheck()` from a subscription and call `stop()` on cleanup. An unavailable check preserves local state.
 
-Use your framework's server-side session store. Bind the pending transaction to a random Secure, HttpOnly, SameSite=Lax cookie for ten minutes. The callback consumes the transaction even on denial. Keep callback queries out of logs, set no-store and no-referrer and redirect to a fixed local path.
+## Server verification
+
+See the [runnable app cookie example](https://hey-stranger.xyz/docs/server) for session creation, protected reads and logout.
 
 ```ts
-import {createPkceBundle, createSignInUrl, parseCallback, exchangeCode} from "@hey-stranger/auth"
 import {createStrangerVerifier} from "@hey-stranger/auth/server"
 
-const config = {issuer:"https://id.example", appOrigin:"https://app.example"}
-const verify = createStrangerVerifier(config)
-
-// GET /login
-const pending = await createPkceBundle()
-await loginStore.save(request, response, pending, {maxAge:600})
-response.redirect(createSignInUrl({...config, ...pending}))
-
-// GET /auth/callback
-const {state, verifier} = await loginStore.take(request)
-const code = parseCallback(new URL(request.url, config.appOrigin), state)
-const token = await exchangeCode({...config, code, verifier})
+const verify = createStrangerVerifier({
+  issuer: "https://hey-stranger.xyz",
+  appOrigin: "https://app.example",
+  authorizationCheck: "required"
+})
 const {issuer, userId} = await verify(token)
-await appSessions.create(response, {issuer, userId})
-response.redirect("/")
 ```
 
-For the alternative path, set `config.callbackPath`, mount that route and pass the same path as the third argument to `parseCallback`. For a dynamic destination, store `safeReturnTo(path)` from `@hey-stranger/auth` alongside the pending state and use it after success. External URLs and callback paths fall back to `/`.
-
-Handle errors by denying access. Set `authorizationCheck: "required"` in verifier options to check current approval on every verification. Provider logout and disconnect cannot end an app-owned cookie. There are no refresh tokens. Start sign-in again when needed.
+Deny access on failure. Map `VerificationError.reason` to 401 for `expired`, `revoked` and `invalid_token`, or 503 for `unavailable`. The default offline mode checks signatures and claims without checking live approval. Apps own their cookies. There are no refresh tokens.
 
 ## Independent agents
 

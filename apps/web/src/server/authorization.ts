@@ -4,6 +4,7 @@ import {
   base64url,
   calculateJwkThumbprint,
   createLocalJWKSet,
+  errors,
   exportJWK,
   generateKeyPair,
   importJWK,
@@ -11,6 +12,7 @@ import {
   jwtVerify,
   SignJWT,
 } from "jose";
+import { callbackOrigin } from "../callback";
 import {
   type App,
   type Ctx,
@@ -22,24 +24,12 @@ import {
   sql,
 } from "./common";
 
+import { discovery } from "./discovery";
+
 const challengePattern = /^[A-Za-z0-9_-]{43}$/u;
 const verifierPattern = /^[A-Za-z0-9._~-]{43,128}$/u;
 export function callback(redirect: string) {
-  if (typeof redirect !== "string" || !URL.canParse(redirect)) {
-    return reject();
-  }
-  const url = new URL(redirect);
-  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (url.protocol !== "https:" && !(loopback && url.protocol === "http:")) {
-    return reject();
-  }
-  if (
-    redirect !== `${url.origin}/auth/callback` &&
-    redirect !== `${url.origin}/hey-stranger/callback`
-  ) {
-    return reject();
-  }
-  return url.origin;
+  return callbackOrigin(redirect) ?? reject();
 }
 let local: Promise<JWK> | undefined;
 async function signingKeys(c: Ctx) {
@@ -79,7 +69,6 @@ async function signingKeys(c: Ctx) {
 }
 export const authorization = new Hono<App>();
 authorization.post("/api/authorize", async (c) => {
-  const s = await requireSession(c);
   const {
     redirect_uri: redirect,
     state,
@@ -106,6 +95,7 @@ authorization.post("/api/authorize", async (c) => {
     target.searchParams.set("error", "access_denied");
     return c.json({ redirect: target.href });
   }
+  const s = await requireSession(c);
   const name = String(scope).split(" ").includes("name")
     ? await sql(
         c,
@@ -230,7 +220,12 @@ export async function identityToken(
     .sign(await importJWK(current, "ES256"));
   return c.json({ expires_in: expiry - issued, id_token: token });
 }
-for (const route of ["/token", "/.well-known/jwks.json", "/session/check"]) {
+for (const route of [
+  "/.well-known/openid-configuration",
+  "/token",
+  "/.well-known/jwks.json",
+  "/session/check",
+]) {
   authorization.use(
     route,
     cors({
@@ -247,6 +242,9 @@ for (const route of ["/token", "/.well-known/jwks.json", "/session/check"]) {
     await next();
   });
 }
+authorization.get("/.well-known/openid-configuration", (c) =>
+  c.json(discovery(c.env.ISSUER))
+);
 authorization.get("/.well-known/jwks.json", async (c) =>
   c.json((await signingKeys(c)).jwks)
 );
@@ -262,8 +260,19 @@ authorization.post("/session/check", async (c) => {
     algorithms: ["ES256"],
     audience: [`origin:${origin}`, `agent:origin:${origin}`],
     issuer: c.env.ISSUER,
-  }).catch(() => null);
-  const payload = claims?.payload;
+  }).catch((error: unknown) => {
+    if (error instanceof errors.JWTExpired) {
+      return "expired" as const;
+    }
+    if (error instanceof errors.JOSEError) {
+      return "invalid_token" as const;
+    }
+    throw error;
+  });
+  if (typeof claims === "string") {
+    return c.json({ reason: claims, status: "login_required" }, 401);
+  }
+  const { payload } = claims;
   if (
     payload &&
     typeof payload.sub === "string" &&
@@ -281,7 +290,7 @@ authorization.post("/session/check", async (c) => {
       return c.json({ status: "active" });
     }
   }
-  return c.json({ status: "login_required" }, 401);
+  return c.json({ reason: "revoked", status: "login_required" }, 401);
 });
 
 function approval(

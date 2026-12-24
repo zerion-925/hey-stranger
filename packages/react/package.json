@@ -1,7 +1,13 @@
 {
   "name": "@hey-stranger/react",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zerion-925/hey-stranger.git",
+    "directory": "packages/react"
+  },
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": {

@@ -40,7 +40,7 @@ export function AgentSettings({
       );
       await reload();
     } catch {
-      setError("Check the request or sign in again with your passkey.");
+      setError("Check the request and confirm with your passkey.");
     } finally {
       setBusy(false);
     }

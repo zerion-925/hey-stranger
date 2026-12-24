@@ -75,6 +75,7 @@ for (const example of ["hosted", "react"]) {
       expect(params.get("redirect_uri")).toBe(callback);
       expect(params.has("returnTo")).toBe(false);
       expect(page.url()).not.toContain("tasks");
+      await expect(page.getByText(origin, { exact: true })).toBeVisible();
       await signup(page);
       await page.getByText("I saved my codes").click();
       await page.getByText("Deny").click();
@@ -87,6 +88,29 @@ for (const example of ["hosted", "react"]) {
         example === "hosted" ? route : "/dashboard?view=mine#top";
       await expect(page).toHaveURL(origin + expected);
       await expect(page.getByText("active", { exact: true })).toBeVisible();
+      if (example === "react") {
+        await page.getByRole("button", { name: "Check" }).click();
+        await expect(page.getByText("Check active")).toBeVisible();
+        const check = page.waitForResponse("**/session/check");
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        expect((await check).ok()).toBe(true);
+      } else {
+        expect(
+          await page.evaluate(() => window.HeyStranger.checkSession())
+        ).toBe(true);
+        await page.route("**/session/check", (intercept) =>
+          intercept.fulfill({
+            headers: { "Access-Control-Allow-Origin": "*" },
+            status: 503,
+          })
+        );
+        expect(
+          await page.evaluate(() => window.HeyStranger.checkSession())
+        ).toBe(false);
+        expect(
+          await page.evaluate(() => window.HeyStranger.checkSessionStatus())
+        ).toBe("unavailable");
+      }
       await page.getByText("Logout").click();
       await expect(page.getByText("signed-out")).toBeVisible();
     } finally {
@@ -106,4 +130,37 @@ test("immutable caching is reserved for published script versions", async ({
   const missing = await request.get("/hey-stranger-0.0.0.js");
   expect(missing.status()).toBe(404);
   expect(missing.headers()["cache-control"]).toBe("no-store");
+});
+
+test("script-only callback offers a way back after cancellation", async ({
+  page,
+  baseURL,
+}) => {
+  const server = createServer((req, res) => {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.end(
+      `<script src="${baseURL}/hey-stranger.js"></script>` +
+        (req.url === "/"
+          ? '<button onclick="HeyStranger.signIn()">Login</button>'
+          : "")
+    );
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") {
+      throw new Error("Missing address");
+    }
+    const origin = `http://127.0.0.1:${address.port}`;
+    await page.goto(origin);
+    await page.getByText("Login").click();
+    await page.getByRole("button", { exact: true, name: "Cancel" }).click();
+    await expect(
+      page.getByRole("link", { name: "Back to app" })
+    ).toHaveAttribute("href", "/");
+    await expect(page).toHaveURL(`${origin}/auth/callback`);
+  } finally {
+    server.close();
+  }
 });

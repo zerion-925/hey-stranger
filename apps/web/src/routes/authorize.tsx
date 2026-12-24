@@ -1,6 +1,7 @@
 import { Button } from "@hey-stranger/ui/components/button";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
+import { callbackOrigin } from "../callback";
 import { api } from "../client";
 import { Access } from "../components/access";
 
@@ -13,34 +14,41 @@ function Authorize() {
   const [consent, setConsent] = useState<Consent | undefined>(undefined);
   const shareName = useRef<string | null>(null);
   const [error, setError] = useState(false);
-  const started = useRef(false);
+  const latest = useRef(0);
   const [request] = useState(() =>
     Object.fromEntries(new URLSearchParams(location.search))
   );
   const submit = useCallback(
     async (decision?: "allow" | "deny") => {
-      if (!decision && started.current) {
+      if (!decision && latest.current > 0) {
         return;
       }
-      started.current = true;
+      latest.current += 1;
+      const attempt = latest.current;
       try {
         const result = await api<Consent>("authorize", {
           ...request,
           decision,
           share: { name: shareName.current },
         });
+        if (attempt !== latest.current) {
+          return;
+        }
         if (result.redirect) {
           location.replace(result.redirect);
         } else {
           setConsent(result);
         }
       } catch {
-        setError(true);
+        if (attempt === latest.current) {
+          setError(true);
+        }
       }
     },
     [request]
   );
-  if (error) {
+  const origin = callbackOrigin(request.redirect_uri);
+  if (error || !origin) {
     return (
       <div className="controls grid gap-3">
         <h1>Can’t sign in</h1>
@@ -52,8 +60,16 @@ function Authorize() {
     <div className="controls grid gap-4">
       {consent === undefined ? (
         <>
-          <h1 className="auth-title">Sign in</h1>
+          <h1 className="auth-title">Sign in to</h1>
+          <bdi className="font-bold break-all">{origin}</bdi>
           <Access onReady={submit} />
+          <button
+            className="text-link"
+            onClick={() => submit("deny")}
+            type="button"
+          >
+            Cancel
+          </button>
         </>
       ) : (
         <>

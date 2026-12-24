@@ -62,16 +62,25 @@ export function sql(
 export async function session(c: Ctx) {
   return sql(
     c,
-    "SELECT * FROM sessions WHERE id=? AND expires>?",
+    "SELECT s.id,s.account,coalesce(p.verified,s.created) AS verified FROM sessions s LEFT JOIN session_proofs p ON p.session=s.id WHERE s.id=? AND s.expires>?",
     await hash(cookie(c, "session")),
     now()
-  ).first<{ id: string; account: string; created: number }>();
+  ).first<{ id: string; account: string; verified: number }>();
 }
 
 export async function requireSession(c: Ctx, fresh = false) {
   const current = await session(c);
-  if (!current || (fresh && current.created < now() - 300)) {
+  const expected = c.req.header("X-HS-Session");
+  if (!current || (expected !== undefined && expected !== current.id)) {
     return reject();
+  }
+  if (fresh && current.verified < now() - 300) {
+    throw new HTTPException(428, {
+      res: c.text("Confirm with a passkey", 428, {
+        "Cache-Control": "no-store",
+        "X-HS-Session": current.id,
+      }),
+    });
   }
   return current;
 }

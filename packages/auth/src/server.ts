@@ -1,5 +1,38 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
-import { type Config, config } from "./protocol.js";
+import { createRemoteJWKSet, errors, jwtVerify } from "jose";
+import {
+  approval,
+  type Config,
+  config,
+  type VerificationFailure,
+} from "./protocol.js";
+
+export class VerificationError extends Error {
+  readonly reason: VerificationFailure;
+  constructor(reason: VerificationFailure) {
+    super(`Identity verification failed (${reason})`);
+    this.name = "VerificationError";
+    this.reason = reason;
+  }
+}
+
+function verificationFailure(error: unknown): never {
+  if (error instanceof errors.JWTExpired) {
+    throw new VerificationError("expired");
+  }
+  if (
+    error instanceof errors.JWTClaimValidationFailed ||
+    error instanceof errors.JWTInvalid ||
+    error instanceof errors.JWSInvalid ||
+    error instanceof errors.JWSSignatureVerificationFailed ||
+    error instanceof errors.JOSEAlgNotAllowed ||
+    error instanceof errors.JOSENotSupported ||
+    error instanceof errors.JWKSNoMatchingKey ||
+    error instanceof errors.JWKSMultipleMatchingKeys
+  ) {
+    throw new VerificationError("invalid_token");
+  }
+  throw new VerificationError("unavailable");
+}
 
 type Options = Config & { authorizationCheck?: "offline" | "required" };
 function verifier(options: Options, kind: "human" | "agent" | "delegated") {
@@ -19,7 +52,7 @@ function verifier(options: Options, kind: "human" | "agent" | "delegated") {
       audience,
       issuer,
       requiredClaims: ["iat", "exp", "sub", "jti"],
-    });
+    }).catch(verificationFailure);
     if (
       payload.aud !== audience ||
       typeof payload.sub !== "string" ||
@@ -35,22 +68,15 @@ function verifier(options: Options, kind: "human" | "agent" | "delegated") {
       payload.exp <= payload.iat ||
       payload.exp - payload.iat > 300
     ) {
-      throw new Error("Invalid claims");
+      throw new VerificationError("invalid_token");
     }
     if (mode === "required") {
-      const r = await fetch(`${issuer}/session/check`, {
-        cache: "no-store",
-        headers: { Authorization: `Bearer ${token}`, Origin: appOrigin },
-        method: "POST",
-        redirect: "error",
-        signal: AbortSignal.timeout(5000),
-      });
-      if (
-        r.status !== 200 ||
-        ((await r.json()) as { status: string }).status !== "active" ||
-        payload.exp <= Date.now() / 1000
-      ) {
-        throw new Error("Authorization unavailable or revoked");
+      const result = await approval(issuer, token, appOrigin);
+      if (result !== "active") {
+        throw new VerificationError(result);
+      }
+      if (payload.exp <= Date.now() / 1000) {
+        throw new VerificationError("expired");
       }
     }
     return {
@@ -97,7 +123,7 @@ export function createDelegationVerifier(options: Config) {
     const { id, ...identity } = await verify(token);
     const actor = identity.claims.act;
     if (!validActor(actor)) {
-      throw new Error("Invalid delegated actor");
+      throw new VerificationError("invalid_token");
     }
     return { ...identity, agentId: actor.sub, userId: id };
   };

@@ -8,7 +8,7 @@ Save all ten single-use recovery codes somewhere secure and offline. They appear
 
 ## Keep a backup
 
-In [Account settings](/me) under **Passkeys**, add a passkey on another device or password manager. Give it a recognizable label. You can revoke old credentials while keeping at least one. Replacing recovery codes invalidates the whole previous set.
+In [Account settings](/me) under **Passkeys**, add a passkey on another device or password manager. Give it a recognizable label. “Used for this session” marks the last passkey you used here. Synced passkeys can work on multiple devices. You can revoke old credentials while keeping at least one. Replacing recovery codes invalidates the whole previous set.
 
 ## Recover access
 
@@ -16,4 +16,4 @@ Choose [Use a recovery code](/recover). Enter one unused code and register a rep
 
 ## Control your account
 
-Open **Account settings** to edit your display name, disconnect apps, end sessions or permanently delete the account. Sensitive changes require a recent passkey sign-in. If needed, sign out and sign back in. See [what apps can retain](/docs/privacy).
+Open **Account settings** to edit your display name, disconnect apps, end sessions or permanently delete the account. Sensitive changes require a recent passkey sign-in. After five minutes, confirm with a passkey for this account to finish the change. See [what apps can retain](/docs/privacy).
