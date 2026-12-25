@@ -28,8 +28,8 @@ import { discovery } from "./discovery";
 
 const challengePattern = /^[A-Za-z0-9_-]{43}$/u;
 const verifierPattern = /^[A-Za-z0-9._~-]{43,128}$/u;
-export function callback(redirect: string) {
-  return callbackOrigin(redirect) ?? reject();
+export function callback(redirect: string, clientId?: unknown) {
+  return callbackOrigin(redirect, clientId) ?? reject();
 }
 let local: Promise<JWK> | undefined;
 async function signingKeys(c: Ctx) {
@@ -70,6 +70,7 @@ async function signingKeys(c: Ctx) {
 export const authorization = new Hono<App>();
 authorization.post("/api/authorize", async (c) => {
   const {
+    client_id: clientId,
     redirect_uri: redirect,
     state,
     code_challenge: challenge,
@@ -78,7 +79,7 @@ authorization.post("/api/authorize", async (c) => {
     scope,
     share,
   } = await c.req.json().catch(reject);
-  const origin = callback(redirect);
+  const origin = callback(redirect, clientId);
   if (
     typeof state !== "string" ||
     state.length < 16 ||
@@ -151,17 +152,18 @@ interface Code {
   subject: string;
 }
 async function exchange(c: Ctx) {
-  const body = await c.req.parseBody();
-  const redirect = String(body.redirect_uri);
-  const origin = callback(redirect);
-  const verifier = String(body.code_verifier);
+  const body = await c.req.parseBody({ all: true });
+  const { redirect_uri: redirect, code_verifier: verifier } = body;
   if (
+    typeof redirect !== "string" ||
+    typeof verifier !== "string" ||
     body.grant_type !== "authorization_code" ||
     !verifierPattern.test(verifier) ||
     typeof body.code !== "string"
   ) {
     return reject();
   }
+  const origin = callback(redirect, body.client_id);
   const challenge = base64url.encode(
     new Uint8Array(
       await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))
@@ -218,7 +220,11 @@ export async function identityToken(
     .setExpirationTime(expiry)
     .setJti(secret())
     .sign(await importJWK(current, "ES256"));
-  return c.json({ expires_in: expiry - issued, id_token: token });
+  return c.json({
+    expires_in: expiry - issued,
+    id_token: token,
+    ...(audience.startsWith("origin:") ? { token_type: "Bearer" } : {}),
+  });
 }
 const discoveryPath = "/.well-known/openid-configuration";
 const discoveryRoutes = [discoveryPath, `${discoveryPath}/`];

@@ -46,7 +46,7 @@ Open `/me` to set an optional display name, disconnect apps, end sessions or del
 
 ## Plain HTML
 
-Serve the app at `/auth/callback` or set `data-callback-path="/hey-stranger/callback"` on the script on both pages. Successful browser sign-in returns to the starting page. Choose a different local path with `signIn({ returnTo: "/dashboard" })`. Replace the example issuer with the provider origin. The production build serves both the current script and a versioned script such as `/hey-stranger-0.3.0.js`. A copied script may set `data-issuer` to the trusted provider origin.
+Serve the app at `/auth/callback` or set `data-callback-path="/hey-stranger/callback"` on the script on both pages. Successful browser sign-in returns to the starting page. Choose a different local path with `signIn({ returnTo: "/dashboard" })`. Replace the example issuer with the provider origin. The production build serves both the current script and a versioned script such as `/hey-stranger-0.3.1.js`. A copied script may set `data-issuer` to the trusted provider origin.
 
 ```html
 <button id="login">Sign in</button>

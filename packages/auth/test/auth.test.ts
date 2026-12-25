@@ -20,6 +20,7 @@ it("validates state on success and denial", async () => {
       ...bundle,
     })
   );
+  expect(url.searchParams.get("client_id")).toBe("origin:https://app.example");
   expect(url.searchParams.get("code_challenge")).toHaveLength(43);
   expect(url.searchParams.get("scope")).toBe("name");
   expect(url.href).not.toContain(bundle.verifier);
@@ -142,7 +143,7 @@ it("ignores an exchange completing after sign-out", async () => {
     const auth = createStranger("https://id.example");
     const pending = auth.handleCallback();
     auth.signOut();
-    deferred.resolve(Response.json({ id_token: "late" }));
+    deferred.resolve(Response.json({ id_token: "late", token_type: "Bearer" }));
     await pending;
     expect(storage.size).toBe(0);
   } finally {

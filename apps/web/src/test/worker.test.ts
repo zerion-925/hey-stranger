@@ -105,3 +105,26 @@ it("only offers the former service worker its retirement script on the hosted or
   expect(script.headers.get("Cache-Control")).toBe("no-store");
   expect(await script.text()).toContain("registration.unregister()");
 });
+
+it("checks the client ID against the exact callback origin before redirecting", async () => {
+  const issuer = "https://id.example";
+  const authorize = (clientId: string) =>
+    app.request(
+      `${issuer}/api/authorize`,
+      {
+        body: JSON.stringify({
+          client_id: clientId,
+          code_challenge: "a".repeat(43),
+          code_challenge_method: "S256",
+          decision: "deny",
+          redirect_uri: "https://app.example:8443/auth/callback",
+          state: "s".repeat(32),
+        }),
+        headers: { "Content-Type": "application/json", Origin: issuer },
+        method: "POST",
+      },
+      { ISSUER: issuer }
+    );
+  expect((await authorize("origin:https://app.example")).status).toBe(400);
+  expect((await authorize("origin:https://app.example:8443")).status).toBe(200);
+});
