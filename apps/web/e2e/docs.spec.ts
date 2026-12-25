@@ -225,6 +225,7 @@ test("mobile guides and policies share the homepage header and theme", async ({
 });
 
 test("discovery describes this provider and its public keys", async ({
+  page,
   request,
   baseURL,
 }) => {
@@ -256,6 +257,14 @@ test("discovery describes this provider and its public keys", async ({
     token_endpoint: `${baseURL}/token`,
     token_endpoint_auth_methods_supported: ["none"],
   });
+  await page.goto("/docs");
+  const [direct] = await Promise.all([
+    page.waitForResponse(`${baseURL}/.well-known/openid-configuration`),
+    page.getByRole("link", { exact: true, name: "Discovery" }).click(),
+  ]);
+  expect(await direct.json()).toEqual(metadata);
+  const slash = await page.goto("/.well-known/openid-configuration/");
+  expect(await slash?.json()).toEqual(metadata);
   const { keys } = await (await request.get(metadata.jwks_uri)).json();
   expect(keys[0].alg).toBe(metadata.id_token_signing_alg_values_supported[0]);
 });
