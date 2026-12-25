@@ -68,12 +68,12 @@ function serveMarkdown(c: Ctx, source: string) {
 
 export const publicSite = new Hono<App>();
 // Only the hosted domain previously served a root service worker.
-publicSite.get("/sw.js", (c) => {
-  if (
-    c.env.ISSUER !== "https://hey-stranger.xyz" ||
-    new URL(c.req.url).origin !== c.env.ISSUER
-  ) {
+publicSite.get("/sw.js", (c, next) => {
+  if (new URL(c.req.url).origin !== c.env.ISSUER) {
     return c.notFound();
+  }
+  if (c.env.ISSUER !== "https://hey-stranger.xyz") {
+    return next();
   }
   return c.body(retireWorker, 200, {
     "Cache-Control": "no-store",

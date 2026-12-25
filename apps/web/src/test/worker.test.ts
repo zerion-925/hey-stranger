@@ -88,8 +88,17 @@ it("only offers the former service worker its retirement script on the hosted or
   const hosted = "https://hey-stranger.xyz";
   const other = "https://self.example";
   const request = (origin: string, issuer: string) =>
-    app.request(`${origin}/sw.js`, {}, { ISSUER: issuer });
-  expect((await request(other, other)).status).toBe(404);
+    app.request(
+      `${origin}/sw.js`,
+      {},
+      {
+        ASSETS: { fetch: () => new Response("// custom service worker") },
+        ISSUER: issuer,
+      }
+    );
+  expect(await (await request(other, other)).text()).toBe(
+    "// custom service worker"
+  );
   expect((await request(other, hosted)).status).toBe(404);
   const script = await request(hosted, hosted);
   expect(script.headers.get("Content-Type")).toContain("text/javascript");
