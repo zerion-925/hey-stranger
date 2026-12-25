@@ -82,8 +82,9 @@ export async function createPkceBundle() {
 export function createSignInUrl(
   options: Config & Fields & { state: string; challenge: string }
 ) {
-  const { issuer, redirect } = config(options);
+  const { issuer, redirect, audience } = config(options);
   const params = new URLSearchParams({
+    client_id: audience,
     code_challenge: options.challenge,
     code_challenge_method: "S256",
     redirect_uri: redirect,
@@ -114,9 +115,10 @@ export function parseCallback(url: URL, state: string, callbackPath?: string) {
 export async function exchangeCode(
   options: Config & { code: string; verifier: string }
 ) {
-  const { issuer, redirect } = config(options);
+  const { issuer, redirect, audience } = config(options);
   const r = await fetch(`${issuer}/token`, {
     body: new URLSearchParams({
+      client_id: audience,
       code: options.code,
       code_verifier: options.verifier,
       grant_type: "authorization_code",
@@ -130,9 +132,16 @@ export async function exchangeCode(
   if (!r.ok) {
     throw new Error("Code exchange failed");
   }
-  const result = (await r.json()) as { id_token: string };
-  if (typeof result.id_token !== "string") {
-    throw new Error("Missing identity token");
+  const result = (await r.json()) as {
+    id_token: unknown;
+    token_type: unknown;
+  } | null;
+  if (
+    result?.token_type !== "Bearer" ||
+    typeof result.id_token !== "string" ||
+    !result.id_token
+  ) {
+    throw new Error("Invalid identity token response");
   }
   return result.id_token;
 }

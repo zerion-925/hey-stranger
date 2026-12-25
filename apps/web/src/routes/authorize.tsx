@@ -15,9 +15,16 @@ function Authorize() {
   const shareName = useRef<string | null>(null);
   const [error, setError] = useState(false);
   const latest = useRef(0);
-  const [request] = useState(() =>
-    Object.fromEntries(new URLSearchParams(location.search))
-  );
+  const [request] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    if (
+      params.getAll("client_id").length > 1 ||
+      params.getAll("redirect_uri").length > 1
+    ) {
+      return null;
+    }
+    return Object.fromEntries(params);
+  });
   const submit = useCallback(
     async (decision?: "allow" | "deny") => {
       if (!decision && latest.current > 0) {
@@ -47,7 +54,7 @@ function Authorize() {
     },
     [request]
   );
-  const origin = callbackOrigin(request.redirect_uri);
+  const origin = callbackOrigin(request?.redirect_uri, request?.client_id);
   if (error || !origin) {
     return (
       <div className="controls grid gap-3">

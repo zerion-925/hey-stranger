@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createStranger } from "../src/index";
+import { createStranger, exchangeCode } from "../src/index";
 
 const issuer = "https://id.example";
 const key = `hey-stranger:${issuer}`;
@@ -46,7 +46,12 @@ it("leaves newer transactions intact and shares one exchange after URL cleanup",
   await expect(client.handleCallback()).rejects.toThrow("state");
   expect(storage.has(pending)).toBeTruthy();
   url.search = "?state=new&code=fresh";
-  const submit = vi.fn(() => Response.json({ id_token: token }));
+  const submit = vi.fn((_url: string, init: RequestInit) => {
+    expect((init.body as URLSearchParams).get("client_id")).toBe(
+      "origin:https://app.example"
+    );
+    return Response.json({ id_token: token, token_type: "Bearer" });
+  });
   vi.stubGlobal("fetch", submit);
   const a = client.handleCallback({ autoRedirect: false });
   const b = createStranger(issuer).handleCallback();
@@ -125,4 +130,18 @@ it("requires an explicit rejection before clearing local state on a 401", async 
   expect(storage.get(key)).toBe(token);
   expect(await client.checkSessionStatus()).toBe("invalid_token");
   expect(storage.has(key)).toBe(false);
+});
+
+it("rejects a non-Bearer token response", async () => {
+  vi.stubGlobal("fetch", () =>
+    Response.json({ id_token: "abc", token_type: "other" })
+  );
+  await expect(
+    exchangeCode({
+      appOrigin: "https://app.example",
+      code: "code",
+      issuer,
+      verifier: "test",
+    })
+  ).rejects.toThrow("Invalid identity token response");
 });

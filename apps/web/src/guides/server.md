@@ -30,6 +30,8 @@ Catch `VerificationError` from `@hey-stranger/auth/server`. Deny access on every
 
 ## Server-side callbacks
 
+The SDK sends `client_id` on both requests. It equals the token audience, for example `origin:https://app.example`. The provider derives it from the exact callback origin and rejects any supplied mismatch. No registration or secret is needed. The token endpoint returns `id_token`, `token_type` (`Bearer`) and `expires_in`. The `exchangeCode` helper returns the token string.
+
 For a backend-owned redirect, import the helpers from `@hey-stranger/auth`. Use `createPkceBundle()` and save its state, verifier and `safeReturnTo(localPath)` server-side for up to ten minutes. Bind this transaction to a random Secure, HttpOnly, SameSite=Lax cookie. Redirect with `createSignInUrl({ issuer, appOrigin, ...bundle })`.
 
 At `/auth/callback`, match state and path before atomically consuming the transaction, including a matching denial. Use `parseCallback(url, state)`, then `exchangeCode({ issuer, appOrigin, code, verifier })`. Verify the token before creating an app session. Redirect only to the saved local path. For the alternate route pass `callbackPath` to both helpers and as the third argument to `parseCallback`.

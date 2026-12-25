@@ -1,4 +1,4 @@
-export function callbackOrigin(redirect: unknown) {
+export function callbackOrigin(redirect: unknown, clientId?: unknown) {
   if (typeof redirect !== "string" || !URL.canParse(redirect)) {
     return null;
   }
@@ -11,6 +11,9 @@ export function callbackOrigin(redirect: unknown) {
     redirect !== `${url.origin}/auth/callback` &&
     redirect !== `${url.origin}/hey-stranger/callback`
   ) {
+    return null;
+  }
+  if (clientId !== undefined && clientId !== `origin:${url.origin}`) {
     return null;
   }
   return url.origin;

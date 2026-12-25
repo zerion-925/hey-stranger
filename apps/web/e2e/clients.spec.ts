@@ -72,6 +72,7 @@ for (const example of ["hosted", "react"]) {
       await page.getByText("Login", { exact: true }).click({ timeout: 5000 });
       await page.waitForURL("**/authorize?**");
       const params = new URL(page.url()).searchParams;
+      expect(params.get("client_id")).toBe(`origin:${origin}`);
       expect(params.get("redirect_uri")).toBe(callback);
       expect(params.has("returnTo")).toBe(false);
       expect(page.url()).not.toContain("tasks");

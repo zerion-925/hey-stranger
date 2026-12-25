@@ -38,6 +38,7 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
     const redirect = origin + path;
     const state = randomBytes(16).toString("hex");
     const params = new URLSearchParams({
+      client_id: `origin:${origin}`,
       code_challenge: createHash("sha256").update(verifier).digest("base64url"),
       code_challenge_method: "S256",
       redirect_uri: redirect,
@@ -54,20 +55,31 @@ test("origin-bound consent, code exchange and stable pairwise IDs", async ({
     await page.waitForURL(`${redirect}**`, { timeout: 5000 });
     const query = new URL(page.url()).searchParams;
     expect(query.get("state")).toBe(state);
-    const exchange = (v: string, uri = redirect) =>
+    const exchange = (
+      v: string,
+      uri = redirect,
+      clientId = `origin:${origin}`
+    ) =>
       page.request.post(`${issuer}/token`, {
         form: {
+          client_id: clientId,
           code: query.get("code") ?? "",
           code_verifier: v,
           grant_type: "authorization_code",
           redirect_uri: uri,
         },
       });
+    expect(
+      (
+        await exchange(verifier, redirect, "origin:https://wrong.example")
+      ).status()
+    ).toBe(400);
     expect((await exchange("x".repeat(43))).ok()).toBe(false);
     const other =
       path === "/auth/callback" ? "/hey-stranger/callback" : "/auth/callback";
     expect((await exchange(verifier, origin + other)).ok()).toBe(false);
     const token = await (await exchange(verifier)).json();
+    expect(token.token_type).toBe("Bearer");
     expect((await exchange(verifier)).ok()).toBe(false);
     const jwks = await (
       await page.request.get(`${issuer}/.well-known/jwks.json`)

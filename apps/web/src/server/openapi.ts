@@ -5,10 +5,16 @@ function object(properties: Record<string, unknown>) {
   return { properties, required: Object.keys(properties), type: "object" };
 }
 const json = (schema: object) => ({ "application/json": { schema } });
-const token = object({
+const clientId = {
+  description:
+    "Derived from the exact redirect origin, e.g. origin:https://app.example. Supplied values must match.",
+  type: "string",
+};
+const tokenFields = {
   expires_in: { maximum: 300, minimum: 1, type: "integer" },
   id_token: string,
-});
+};
+const token = object(tokenFields);
 const rejected = { description: "Request rejected" };
 const agentErrors = {
   400: rejected,
@@ -109,6 +115,7 @@ export function openApi(issuer: string) {
             "Use an exact HTTPS app origin (HTTP allowed on loopback) followed by /auth/callback or /hey-stranger/callback. After approval the browser returns with code and state, or error and state on denial.",
           operationId: "authorize",
           parameters: [
+            { in: "query", name: "client_id", schema: clientId },
             {
               in: "query",
               name: "redirect_uri",
@@ -182,18 +189,33 @@ export function openApi(issuer: string) {
           requestBody: {
             content: {
               "application/x-www-form-urlencoded": {
-                schema: object({
-                  code: string,
-                  code_verifier: string,
-                  grant_type: { const: "authorization_code" },
-                  redirect_uri: { format: "uri", type: "string" },
-                }),
+                schema: {
+                  properties: {
+                    client_id: clientId,
+                    code: string,
+                    code_verifier: string,
+                    grant_type: { const: "authorization_code" },
+                    redirect_uri: { format: "uri", type: "string" },
+                  },
+                  required: [
+                    "code",
+                    "code_verifier",
+                    "grant_type",
+                    "redirect_uri",
+                  ],
+                  type: "object",
+                },
               },
             },
             required: true,
           },
           responses: {
-            200: { content: json(token), description: "App identity token" },
+            200: {
+              content: json(
+                object({ ...tokenFields, token_type: { const: "Bearer" } })
+              ),
+              description: "App identity token",
+            },
             400: rejected,
           },
           summary: "Exchange a single-use human authorization code with PKCE",
