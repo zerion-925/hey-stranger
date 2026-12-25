@@ -6,6 +6,7 @@ import { docs, introduction, quickstart, repository } from "../site";
 import type { App, Ctx } from "./common";
 import { pages, policies } from "./guides";
 import { openApi } from "./openapi";
+import retireWorker from "./retire-worker.js?raw";
 
 const home = {
   path: "/",
@@ -66,6 +67,20 @@ function serveMarkdown(c: Ctx, source: string) {
 }
 
 export const publicSite = new Hono<App>();
+// Only the hosted domain previously served a root service worker.
+publicSite.get("/sw.js", (c) => {
+  if (
+    c.env.ISSUER !== "https://hey-stranger.xyz" ||
+    new URL(c.req.url).origin !== c.env.ISSUER
+  ) {
+    return c.notFound();
+  }
+  return c.body(retireWorker, 200, {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/javascript; charset=utf-8",
+    "X-Content-Type-Options": "nosniff",
+  });
+});
 const skillRoot = "/.well-known/skills";
 const bundle = `${skillRoot}/hey-stranger`;
 publicSite.get("/openapi.json", (c) => c.json(openApi(c.env.ISSUER)));

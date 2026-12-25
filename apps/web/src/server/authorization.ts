@@ -220,8 +220,10 @@ export async function identityToken(
     .sign(await importJWK(current, "ES256"));
   return c.json({ expires_in: expiry - issued, id_token: token });
 }
+const discoveryPath = "/.well-known/openid-configuration";
+const discoveryRoutes = [discoveryPath, `${discoveryPath}/`];
 for (const route of [
-  "/.well-known/openid-configuration",
+  ...discoveryRoutes,
   "/token",
   "/.well-known/jwks.json",
   "/session/check",
@@ -242,7 +244,7 @@ for (const route of [
     await next();
   });
 }
-authorization.get("/.well-known/openid-configuration", (c) =>
+authorization.on("GET", discoveryRoutes, (c) =>
   c.json(discovery(c.env.ISSUER))
 );
 authorization.get("/.well-known/jwks.json", async (c) =>

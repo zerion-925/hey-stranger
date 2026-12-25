@@ -66,15 +66,33 @@ it.each([
   expect(() => callback(redirect)).toThrow();
 });
 
-it("bases discovery on the configured issuer and rejects a different host", async () => {
-  const env = { ISSUER: "https://self.example" };
-  const path = "/.well-known/openid-configuration";
-  expect(
-    (await app.request(`https://other.example${path}`, {}, env)).status
-  ).toBe(400);
-  const result = await app.request(env.ISSUER + path, {}, env);
-  expect(await result.json()).toMatchObject({
-    issuer: env.ISSUER,
-    token_endpoint: `${env.ISSUER}/token`,
-  });
+it.each([
+  "/.well-known/openid-configuration",
+  "/.well-known/openid-configuration/",
+])(
+  "bases %s on the configured issuer and rejects a different host",
+  async (path) => {
+    const env = { ISSUER: "https://self.example" };
+    expect(
+      (await app.request(`https://other.example${path}`, {}, env)).status
+    ).toBe(400);
+    const result = await app.request(env.ISSUER + path, {}, env);
+    expect(await result.json()).toMatchObject({
+      issuer: env.ISSUER,
+      token_endpoint: `${env.ISSUER}/token`,
+    });
+  }
+);
+
+it("only offers the former service worker its retirement script on the hosted origin", async () => {
+  const hosted = "https://hey-stranger.xyz";
+  const other = "https://self.example";
+  const request = (origin: string, issuer: string) =>
+    app.request(`${origin}/sw.js`, {}, { ISSUER: issuer });
+  expect((await request(other, other)).status).toBe(404);
+  expect((await request(other, hosted)).status).toBe(404);
+  const script = await request(hosted, hosted);
+  expect(script.headers.get("Content-Type")).toContain("text/javascript");
+  expect(script.headers.get("Cache-Control")).toBe("no-store");
+  expect(await script.text()).toContain("registration.unregister()");
 });

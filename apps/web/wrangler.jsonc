@@ -17,6 +17,7 @@
       "/*.md",
       "/scripts/agent.mjs",
       "/openapi.json",
+      "/sw.js",
       "/llms.txt",
       "/llms-full.txt",
       "/robots.txt",
